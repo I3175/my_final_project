@@ -1,0 +1,193 @@
+<section class="worker-surface" data-view="tasks-history">
+  <div class="worker-card">
+    <div class="worker-section-header" style="align-items:flex-start;">
+      <div>
+        <p style="margin:0;color:var(--worker-shell-muted);">Theo dõi tiến trình đã hoàn thành</p>
+        <h2 style="margin:6px 0;">Lịch sử task & thanh toán</h2>
+        <p style="margin:6px 0 0;color:var(--worker-shell-muted);font-size:14px;">
+          Xem lại những task đã thực hiện, thời điểm xác nhận và trạng thái thanh toán.
+        </p>
+      </div>
+    </div>
+
+    <div class="worker-grid cols-4" style="margin-top:20px;">
+      <div class="worker-stat">
+        <div class="worker-stat-label">Tổng số task</div>
+        <div class="worker-stat-value" data-history-stat="total">0</div>
+      </div>
+      <div class="worker-stat">
+        <div class="worker-stat-label">Đã hoàn tất</div>
+        <div class="worker-stat-value" data-history-stat="completed">0</div>
+      </div>
+      <div class="worker-stat">
+        <div class="worker-stat-label">Đã thanh toán</div>
+        <div class="worker-stat-value" data-history-stat="paid">0</div>
+      </div>
+      <label class="tm-input" style="margin:0;">
+        <span>Lọc trạng thái</span>
+        <select data-filter="status">
+          <option value="">Tất cả</option>
+          <option value="completed">Hoàn tất</option>
+          <option value="cancelled">Đã hủy</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="worker-card" data-history-list>
+    <div class="loading-state">
+      <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:22px;height:22px;animation:spin 0.9s linear infinite;"></div>
+      <span>Đang tải lịch sử task...</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  WorkerViews.register('tasks-history', {
+    mount({ root }) {
+      if (!root) return;
+
+      const listHost = root.querySelector('[data-history-list]');
+      const statusFilter = root.querySelector('[data-filter="status"]');
+      const stats = {
+        total: root.querySelector('[data-history-stat="total"]'),
+        completed: root.querySelector('[data-history-stat="completed"]'),
+        paid: root.querySelector('[data-history-stat="paid"]')
+      };
+
+      let currentHistory = [];
+
+      const formatDateTime = (value) => {
+        if (!value) return '—';
+        try {
+          return new Date(value).toLocaleString();
+        } catch {
+          return value;
+        }
+      };
+
+      const updateStats = (summary = {}) => {
+        stats.total.textContent = summary.total ?? 0;
+        stats.completed.textContent = summary.completed ?? 0;
+        stats.paid.textContent = summary.paid ?? 0;
+      };
+
+      const renderTimeline = (timeline = []) => {
+        if (!timeline.length) {
+          return '<li class="timeline-item">Chưa có sự kiện nào</li>';
+        }
+
+        return timeline
+          .map(
+            (item) => `
+              <li class="timeline-item">
+                <div class="timeline-dot ${item.status || 'info'}"></div>
+                <div>
+                  <strong>${item.label}</strong>
+                  <div class="timeline-date">${formatDateTime(item.at)}</div>
+                </div>
+              </li>
+            `
+          )
+          .join('');
+      };
+
+      const renderHistory = () => {
+        if (!listHost) return;
+
+        if (!currentHistory.length) {
+          listHost.innerHTML = `
+            <div class="empty-state">
+              <p>Chưa có lịch sử nào với bộ lọc hiện tại.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listHost.innerHTML = currentHistory
+          .map((entry) => {
+            const statusLabel = (entry.status || '').replace('_', ' ').toUpperCase();
+            const badge =
+              entry.status === 'completed'
+                ? 'success'
+                : entry.status === 'cancelled'
+                ? 'danger'
+                : 'info';
+
+            return `
+              <article class="tm-card" style="margin-bottom:18px;border-radius:22px;">
+                <div class="worker-section-header" style="align-items:flex-start;">
+                  <div>
+                    <h3 style="margin:0;">${entry.title}</h3>
+                    <p style="margin:4px 0 0;color:var(--worker-shell-muted);font-size:14px;">
+                      ${entry.category_name || 'Không có danh mục'} · ${entry.location || 'Không rõ địa điểm'}
+                    </p>
+                  </div>
+                  <span class="worker-pill ${badge}">${statusLabel || 'UNKNOWN'}</span>
+                </div>
+                <div class="application-details">
+                  <div class="detail-row">
+                    <span class="detail-label">Giá đã thỏa thuận</span>
+                    <span class="detail-value" style="color:var(--success);font-weight:600;">
+                      ${Number(entry.agreed_price || entry.budget || 0).toLocaleString('vi-VN')}đ
+                    </span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">Thanh toán</span>
+                    <span class="detail-value">
+                      ${
+                        entry.payment_status === 'completed'
+                          ? `Đã thanh toán (${formatDateTime(entry.paid_at)})`
+                          : 'Chưa thanh toán'
+                      }
+                    </span>
+                  </div>
+                </div>
+                <div class="timeline">
+                  <ul class="timeline-list">
+                    ${renderTimeline(entry.timeline)}
+                  </ul>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      };
+
+      const fetchHistory = async () => {
+        if (!listHost) return;
+        listHost.innerHTML = `
+          <div class="loading-state">
+            <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:22px;height:22px;animation:spin 0.9s linear infinite;"></div>
+            <span>Đang tải lịch sử task...</span>
+          </div>
+        `;
+
+        const status = statusFilter?.value;
+        const query = status ? \`?status=\${status}\` : '';
+
+        try {
+          const response = await api.get(\`/worker/tasks/history\${query}\`);
+          if (response.success && response.data) {
+            currentHistory = response.data.history || [];
+            updateStats(response.data.summary || {});
+            renderHistory();
+          } else {
+            throw new Error(response.message || 'Không thể tải lịch sử');
+          }
+        } catch (error) {
+          console.error('Không thể tải lịch sử task', error);
+          listHost.innerHTML = `<div class="empty-state">Có lỗi xảy ra, vui lòng thử lại sau.</div>`;
+        }
+      };
+
+      statusFilter?.addEventListener('change', fetchHistory);
+      fetchHistory();
+
+      return () => {
+        statusFilter?.removeEventListener('change', fetchHistory);
+      };
+    }
+  });
+</script>
+

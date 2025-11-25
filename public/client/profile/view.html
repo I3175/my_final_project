@@ -1,0 +1,125 @@
+<section class="view-surface" data-view="profile-view">
+  <div class="tm-section-header">
+    <div>
+      <p style="margin:0;color:var(--client-muted);">Hồ sơ cá nhân</p>
+      <h2 style="margin:6px 0;">Thông tin khách hàng</h2>
+    </div>
+    <div class="tm-actions">
+      <button class="tm-btn ghost" data-view-link="profile-edit">Chỉnh sửa</button>
+      <button class="tm-btn primary" data-view-link="profile-settings">Cài đặt bảo mật</button>
+    </div>
+  </div>
+
+  <div class="tm-card" data-profile>
+    <div class="profile-head" style="display:flex;gap:24px;flex-wrap:wrap;align-items:center;">
+      <div class="client-avatar" style="width:84px;height:84px;font-size:28px;" data-profile-avatar>TM</div>
+      <div>
+        <h2 style="margin:0;" data-profile-name>Client</h2>
+        <p style="margin:4px 0;color:var(--client-muted);" data-profile-email>-</p>
+        <p style="margin:0;color:var(--client-muted);" data-profile-phone>-</p>
+      </div>
+    </div>
+    <p style="margin-top:16px;color:var(--client-muted);" data-profile-bio>
+      Bạn có thể thêm phần giới thiệu để worker hiểu rõ mong đợi của bạn.
+    </p>
+
+    <div class="tm-grid cols-4" style="margin-top:24px;">
+      <div class="tm-stat">
+        <div class="tm-stat-label">Task đã đăng</div>
+        <div class="tm-stat-value" data-profile-stat="total_tasks">0</div>
+      </div>
+      <div class="tm-stat">
+        <div class="tm-stat-label">Task đang mở</div>
+        <div class="tm-stat-value" data-profile-stat="open_tasks">0</div>
+      </div>
+      <div class="tm-stat">
+        <div class="tm-stat-label">Ngân sách đã chi</div>
+        <div class="tm-stat-value" data-profile-stat="budget">0đ</div>
+      </div>
+      <div class="tm-stat">
+        <div class="tm-stat-label">Worker đã thuê</div>
+        <div class="tm-stat-value" data-profile-stat="workers">0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tm-card">
+    <h3>Thông tin liên hệ</h3>
+    <div class="tm-grid cols-3" style="margin-top:16px;">
+      <div class="contact-card" style="padding:16px;border-radius:16px;background:#f8fafc;">
+        <strong>Email</strong>
+        <span data-contact="email">—</span>
+      </div>
+      <div class="contact-card" style="padding:16px;border-radius:16px;background:#f8fafc;">
+        <strong>Số điện thoại</strong>
+        <span data-contact="phone">—</span>
+      </div>
+      <div class="contact-card" style="padding:16px;border-radius:16px;background:#f8fafc;">
+        <strong>Địa chỉ</strong>
+        <span data-contact="address">—</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  ClientViews.register('profile-view', {
+    mount({ root }) {
+      if (!root) return;
+
+      const avatar = root.querySelector('[data-profile-avatar]');
+      const nameEl = root.querySelector('[data-profile-name]');
+      const emailEl = root.querySelector('[data-profile-email]');
+      const phoneEl = root.querySelector('[data-profile-phone]');
+      const bioEl = root.querySelector('[data-profile-bio]');
+      const contactEmail = root.querySelector('[data-contact="email"]');
+      const contactPhone = root.querySelector('[data-contact="phone"]');
+      const contactAddress = root.querySelector('[data-contact="address"]');
+      const statsEls = {
+        total_tasks: root.querySelector('[data-profile-stat="total_tasks"]'),
+        open_tasks: root.querySelector('[data-profile-stat="open_tasks"]'),
+        budget: root.querySelector('[data-profile-stat="budget"]'),
+        workers: root.querySelector('[data-profile-stat="workers"]')
+      };
+
+      async function loadProfile() {
+        try {
+          const response = await api.get('/client/profile');
+          const profile = response.data || {};
+          const stats = profile.stats || {};
+
+          const initials = (profile.full_name || profile.email || 'TM')
+            .split(' ')
+            .map((part) => part?.[0] || '')
+            .join('')
+            .substring(0, 2)
+            .toUpperCase();
+
+          if (avatar) avatar.textContent = initials || 'TM';
+          if (nameEl) nameEl.textContent = profile.full_name || 'Client TaskMaster';
+          if (emailEl) emailEl.textContent = profile.email || 'Chưa cập nhật email';
+          if (phoneEl) phoneEl.textContent = profile.phone || 'Chưa có số điện thoại';
+          if (bioEl) bioEl.textContent = profile.bio || 'Bạn có thể thêm phần giới thiệu để worker hiểu rõ hơn.';
+          contactEmail.textContent = profile.email || '—';
+          contactPhone.textContent = profile.phone || '—';
+          contactAddress.textContent = profile.address || 'Chưa cập nhật';
+
+          statsEls.total_tasks.textContent = stats.total_tasks ?? 0;
+          statsEls.open_tasks.textContent = stats.open_tasks ?? 0;
+          statsEls.budget.textContent = formatCurrency(stats.total_budget_spent || 0);
+          statsEls.workers.textContent = stats.hired_workers ?? 0;
+        } catch (error) {
+          console.error('Failed to load profile', error);
+          utils.toast('Không thể tải hồ sơ', 'error');
+        }
+      }
+
+      function formatCurrency(value) {
+        return Number(value || 0).toLocaleString('vi-VN') + 'đ';
+      }
+
+      loadProfile();
+    }
+  });
+</script>
+

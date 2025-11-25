@@ -1,0 +1,77 @@
+@startuml
+left to right direction
+skinparam usecase {
+  BackgroundColor #f5f5f5
+  BorderColor #888888
+}
+
+actor Worker
+actor Client
+actor "Payment Gateway" as PaymentGateway
+
+rectangle "Tài khoản & Kỹ năng" {
+  usecase UC_Register as "Đăng ký/Đăng nhập"
+  usecase UC_Profile as "Quản lý Profile"
+  usecase UC_Skills as "Quản lý Skills"
+}
+
+rectangle "Quản lý Task" {
+  usecase UC_BrowseTasks as "Duyệt/Lọc/Search Task"
+  usecase UC_ViewDetail as "Xem chi tiết Task"
+  usecase UC_Apply as "Ứng tuyển Task"
+  usecase UC_Withdraw as "Rút đơn ứng tuyển"
+  usecase UC_ViewHistory as "Xem lịch sử ứng tuyển"
+  usecase UC_AcceptDirect as "Nhận Task trực tiếp"
+  usecase UC_StartTask as "Bắt đầu Task"
+  usecase UC_UpdateProgress as "Cập nhật tiến độ"
+  usecase UC_ConfirmCompletion as "Xác nhận hoàn thành"
+  usecase UC_ViewMyTasks as "Xem Task của mình"
+  usecase UC_ViewAppStats as "Xem thống kê ứng tuyển"
+}
+
+rectangle "Ví & Thu nhập" {
+  usecase UC_Wallet as "Quản lý ví"
+  usecase UC_Deposit as "Nạp tiền vào ví"
+  usecase UC_Maintenance as "Thanh toán phí duy trì"
+  usecase UC_Earnings as "Xem thu nhập"
+  usecase UC_Transactions as "Xem lịch sử giao dịch"
+}
+
+rectangle "Hợp tác & Đánh giá" {
+  usecase UC_Chat as "Chat với Client"
+  usecase UC_ReviewClient as "Đánh giá Client"
+  usecase UC_Notifications as "Xem thông báo"
+}
+
+Worker --> UC_Register
+Worker --> UC_Profile
+Worker --> UC_Skills
+Worker --> UC_BrowseTasks
+Worker --> UC_ViewDetail
+Worker --> UC_Apply
+Worker --> UC_Withdraw
+Worker --> UC_ViewHistory
+Worker --> UC_AcceptDirect
+Worker --> UC_StartTask
+Worker --> UC_UpdateProgress
+Worker --> UC_ConfirmCompletion
+Worker --> UC_ViewMyTasks
+Worker --> UC_Wallet
+Worker --> UC_Deposit
+Worker --> UC_Maintenance
+Worker --> UC_Earnings
+Worker --> UC_Transactions
+Worker --> UC_ReviewClient
+Worker --> UC_Notifications
+Worker --> UC_Chat
+Worker --> UC_ViewAppStats
+
+UC_Deposit --> PaymentGateway : "Thanh toán VNPay"
+UC_Apply --> Client
+UC_Withdraw --> Client
+UC_Chat --> Client
+UC_ReviewClient --> Client
+UC_ConfirmCompletion --> Client
+
+@enduml
+

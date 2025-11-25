@@ -1,0 +1,94 @@
+@startuml Sequence Diagram - Task Workflow
+
+actor Client
+participant "Client UI" as ClientUI
+participant "API Server" as API
+participant "TaskService" as Service
+database Database
+
+== Client tạo Task ==
+Client -> ClientUI: Tạo Task
+ClientUI -> API: POST /api/client/tasks
+API -> Service: createTask(clientId, taskData)
+Service -> Database: INSERT INTO tasks
+Database --> Service: Task ID
+Service --> API: Task object
+API --> ClientUI: Success
+ClientUI --> Client: Redirect to task list
+
+== Worker duyệt và ứng tuyển ==
+actor Worker
+participant "Worker UI" as WorkerUI
+
+Worker -> WorkerUI: Duyệt Tasks
+WorkerUI -> API: GET /api/worker/tasks
+API -> Service: getAvailableTasks(workerId, filters)
+Service -> Database: SELECT tasks WHERE status='open'
+Database --> Service: Task list
+Service --> API: Tasks
+API --> WorkerUI: Task list
+WorkerUI --> Worker: Hiển thị danh sách
+
+Worker -> WorkerUI: Xem chi tiết Task
+WorkerUI -> API: GET /api/worker/tasks/:id
+API -> Service: getTaskById(taskId, workerId)
+Service -> Database: SELECT task + applications
+Database --> Service: Task details
+Service --> API: Task object
+API --> WorkerUI: Task details
+WorkerUI --> Worker: Hiển thị chi tiết
+
+Worker -> WorkerUI: Ứng tuyển Task
+WorkerUI -> API: POST /api/worker/tasks/:id/apply
+API -> Service: applyToTask(taskId, workerId, appData)
+Service -> Database: INSERT INTO task_applications
+Database --> Service: Application ID
+Service --> API: Application object
+API --> WorkerUI: Success
+WorkerUI --> Worker: Thông báo thành công
+
+== Client chấp nhận Application ==
+Client -> ClientUI: Xem Applications
+ClientUI -> API: GET /api/client/tasks/:id/applications
+API -> Service: getTaskApplications(taskId, clientId)
+Service -> Database: SELECT applications
+Database --> Service: Applications
+Service --> API: Applications list
+API --> ClientUI: Applications
+ClientUI --> Client: Hiển thị danh sách
+
+Client -> ClientUI: Chấp nhận Application
+ClientUI -> API: POST /api/client/tasks/:taskId/applications/:appId/accept
+API -> Service: acceptApplication(taskId, appId, clientId)
+Service -> Database: UPDATE task_applications SET status='accepted'
+Service -> Database: UPDATE other applications SET status='rejected'
+Service -> Database: INSERT INTO task_assignments
+Service -> Database: UPDATE tasks SET status='accepted'
+Database --> Service: Success
+Service --> API: Success
+API --> ClientUI: Success
+ClientUI --> Client: Thông báo thành công
+
+== Worker bắt đầu Task ==
+Worker -> WorkerUI: Xem Task đã nhận
+WorkerUI -> API: GET /api/worker/tasks/:id
+API -> Service: getTaskById(taskId, workerId)
+Service -> Database: SELECT task
+Database --> Service: Task (status='accepted')
+Service --> API: Task
+API --> WorkerUI: Task details
+WorkerUI --> Worker: Hiển thị nút "Bắt đầu"
+
+Worker -> WorkerUI: Bắt đầu Task
+WorkerUI -> API: PUT /api/worker/tasks/:id/update
+note right: { status: 'in_progress' }
+API -> Service: updateTaskByWorker(taskId, workerId, updates)
+Service -> Database: UPDATE tasks SET status='in_progress'
+Service -> Database: UPDATE task_assignments SET started_at=NOW()
+Database --> Service: Success
+Service --> API: Task updated
+API --> WorkerUI: Success
+WorkerUI --> Worker: Thông báo thành công
+
+@enduml
+

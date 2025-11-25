@@ -1,0 +1,45 @@
+@startuml Activity Diagram - Payment Flow
+
+start
+
+:Worker xác nhận hoàn thành;
+:worker_confirmed = 1;
+
+:Client xác nhận hoàn thành;
+:client_confirmed = 1;
+
+partition "Payment Processing" {
+  if (Payment Method?) then (App)
+    :Kiểm tra balance Client;
+    if (Balance đủ?) then (Yes)
+      :Tính toán Platform Fee (15%);
+      :Tính Worker Earnings;
+      :Trừ tiền từ Client balance;
+      :Tạo Payment record;
+      :Cập nhật Worker Wallet;
+      :Tạo Transaction (payment) cho Client;
+      :Tạo Transaction (income) cho Worker;
+      :Cập nhật total_earnings;
+      :Status = 'completed';
+      :Thông báo thành công;
+    else (No)
+      :Yêu cầu Client nạp tiền;
+      :Hiển thị lỗi;
+      stop
+    endif
+  else (Offline)
+    :Client xác nhận đã thanh toán;
+    :Tạo Payment record;
+    :Cập nhật Worker Wallet;
+    :Tạo Transaction records;
+    :Status = 'completed';
+    :Thông báo thành công;
+  endif
+}
+
+:End;
+
+stop
+
+@enduml
+

@@ -1,0 +1,452 @@
+<section class="worker-surface" data-view="tasks-detail">
+  <div class="worker-card" data-task-detail>
+    <div class="loading-state">
+      <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:22px;height:22px;animation:spin 0.9s linear infinite;"></div>
+      <span>Đang tải chi tiết task...</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  WorkerViews.register('tasks-detail', {
+    mount({ root, params }) {
+      if (!root) return;
+      const taskId = params?.id;
+      const pendingAction = params?.action;
+      const detailHost = root.querySelector('[data-task-detail]');
+
+      if (!taskId) {
+        detailHost.innerHTML = `
+          <div class="empty-state">
+            <h3>Chưa có task được chọn</h3>
+            <button class="worker-btn primary" data-view-link="tasks-available">Quay lại danh sách task</button>
+          </div>
+        `;
+        return;
+      }
+
+      let currentTask = null;
+      let isSubmitting = false;
+      let isUpdating = false;
+      const viewLogger = {
+        info(message, meta = {}) {
+          console.info(`[WorkerTasksDetail][taskId=${taskId}] ${message}`, meta);
+        },
+        warn(message, meta = {}) {
+          console.warn(`[WorkerTasksDetail][taskId=${taskId}] ${message}`, meta);
+        },
+        error(message, meta = {}) {
+          console.error(`[WorkerTasksDetail][taskId=${taskId}] ${message}`, meta);
+        }
+      };
+
+      function readFilesAsBase64(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return Promise.resolve([]);
+
+        return Promise.all(
+          files.map(
+            file =>
+              new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error(`Không thể đọc file ${file.name}`));
+                reader.readAsDataURL(file);
+              })
+          )
+        );
+      }
+
+      async function loadTask() {
+        viewLogger.info('Loading task detail');
+        detailHost.innerHTML = `
+          <div class="loading-state">
+            <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:22px;height:22px;animation:spin 0.9s linear infinite;"></div>
+            <span>Đang tải chi tiết task...</span>
+          </div>
+        `;
+
+        try {
+          const response = await api.get(`/worker/tasks/${taskId}`);
+          if (response.success && response.data) {
+            currentTask = response.data;
+            viewLogger.info('Task detail loaded', {
+              status: response.data.status,
+              workerConfirmed: response.data.worker_confirmed,
+              startedAt: response.data.started_at
+            });
+            renderTask(response.data);
+            attachMessageButton();
+            if (pendingAction === 'apply' && response.data.worker_confirmed === undefined) {
+              const form = root.querySelector('#acceptTaskForm');
+              form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          } else {
+            viewLogger.warn('Task detail response unsuccessful', response);
+            detailHost.innerHTML = `<div class="empty-state">${response.message || 'Không tìm thấy task'}</div>`;
+          }
+        } catch (error) {
+          viewLogger.error('Không thể tải chi tiết task', { error: error.message });
+          detailHost.innerHTML = `<div class="empty-state">Không thể tải task. Vui lòng thử lại.</div>`;
+        }
+      }
+
+      function renderTask(task) {
+        // Check if worker is assigned to this task (via assignment, not application)
+        const isAssigned = task.worker_confirmed !== undefined; // If worker_confirmed exists, worker is assigned
+        const statusText = task.status?.replace('_', ' ').toUpperCase();
+        const canAccept = (task.status === 'open' || task.status === 'waiting') && !isAssigned;
+        const isWorkerConfirmed = task.worker_confirmed === 1;
+        const canStart = isAssigned && task.status === 'accepted' && !isWorkerConfirmed;
+        const shouldShowConfirmCompletion =
+          isAssigned && (task.status === 'in_progress' || isWorkerConfirmed);
+        const isUnitPricing = task.pricing_type === 'unit';
+
+        detailHost.innerHTML = `
+          <div class="worker-section-header" style="align-items:flex-start;">
+            <div>
+              <p style="margin:0;color:var(--worker-shell-muted);">Chi tiết task</p>
+              <h2 style="margin:6px 0;">${task.title}</h2>
+            </div>
+            <span class="worker-pill ${task.status === 'completed' ? 'success' : task.status === 'accepted' ? 'success' : 'info'}">${statusText}</span>
+          </div>
+
+          <div style="margin-top:16px;display:flex;gap:18px;flex-wrap:wrap;color:var(--worker-shell-muted);">
+            <span>💰 Ngân sách: <strong>${Number(task.budget || 0).toLocaleString('vi-VN')}đ</strong></span>
+            ${task.location ? `<span>📍 ${task.location}</span>` : ''}
+            ${task.deadline ? `<span>📅 Hạn chót: ${new Date(task.deadline).toLocaleDateString()}</span>` : ''}
+            <span>👥 ${task.applications_count || 0} ứng viên</span>
+            ${task.payment_method ? `<span>💳 Thanh toán: <strong>${task.payment_method === 'direct' ? 'Trực tiếp' : 'Qua app'}</strong></span>` : ''}
+            ${task.started_at ? `<span>⏱️ Bắt đầu: ${new Date(task.started_at).toLocaleString()}</span>` : ''}
+            ${task.completed_at ? `<span>🏁 Hoàn tất: ${new Date(task.completed_at).toLocaleString()}</span>` : ''}
+          </div>
+
+          ${isUnitPricing ? `
+            <div style="margin-top:12px;padding:12px;background:rgba(99,102,241,0.05);border-radius:8px;border:1px solid rgba(99,102,241,0.2);">
+              <strong>Loại định giá:</strong> Theo đơn vị
+              ${task.unit_amount ? `<br><small>Số lượng dự kiến: ${task.unit_amount}</small>` : ''}
+              ${task.actual_unit_amount ? `<br><small>Số lượng thực tế: <strong>${task.actual_unit_amount}</strong></small>` : ''}
+            </div>
+          ` : ''}
+
+          <p style="margin:20px 0;color:var(--worker-shell-text);line-height:1.6;">
+            ${task.description || 'Client chưa cung cấp mô tả chi tiết.'}
+          </p>
+
+          ${
+            task.required_skills?.length
+              ? `<div class="skills-tags" style="margin-bottom:20px;">
+                  ${task.required_skills.map((skill) => `<span class="skill-tag">${skill}</span>`).join('')}
+                </div>`
+              : ''
+          }
+
+          <div class="client-info" style="margin-bottom:20px;">
+            <div>
+              <strong>${task.client_name || 'Client'}</strong>
+              <div class="client-rating">⭐ ${task.client_rating ? task.client_rating.toFixed(1) : 'New'}</div>
+              ${task.status === 'accepted' || task.status === 'in_progress' ? (task.client_phone ? `<div style="margin-top:4px;color:var(--worker-shell-muted);">📞 ${task.client_phone}</div>` : '') : ''}
+            </div>
+            <div id="message-anchor"></div>
+          </div>
+
+          ${renderApplicationPanel(task, canAccept)}
+          ${canStart ? renderStartTaskPanel(task) : ''}
+          ${shouldShowConfirmCompletion ? renderConfirmCompletionPanel(task, isWorkerConfirmed) : ''}
+        `;
+
+        const acceptBtn = root.querySelector('[data-accept-task]');
+        acceptBtn?.addEventListener('click', handleAcceptTask);
+        
+        const startForm = root.querySelector('#startTaskForm');
+        startForm?.addEventListener('submit', handleStartTask);
+
+        const confirmForm = root.querySelector('#confirmCompletionForm');
+        confirmForm?.addEventListener('submit', handleConfirmCompletion);
+      }
+
+      function renderStartTaskPanel(task) {
+        return `
+          <form class="application-form" id="startTaskForm" style="margin-top:24px;padding-top:24px;border-top:2px solid rgba(15,23,42,0.08);">
+            <h3 style="margin-top:0;">Bắt đầu task</h3>
+            <div data-error-start class="error-message" style="display:none;"></div>
+            <p style="color:var(--worker-shell-muted);margin-bottom:16px;">
+              Bạn đã nhận task này. Click nút bên dưới để bắt đầu thực hiện task.
+            </p>
+            <div class="tm-input">
+              <label>Ảnh xác nhận bắt đầu <span style="color:#dc3545;">*</span></label>
+              <input type="file" name="start_images" multiple accept="image/*" required />
+              <small style="color:var(--worker-shell-muted);">Upload ít nhất một ảnh làm bằng chứng khi bắt đầu</small>
+            </div>
+            <button type="submit" class="worker-btn primary" data-submit-start>Bắt đầu task</button>
+          </form>
+        `;
+      }
+
+      function renderConfirmCompletionPanel(task, isWorkerConfirmed) {
+        if (isWorkerConfirmed) {
+          return `
+            <form class="application-form" style="margin-top:24px;padding-top:24px;border-top:2px solid rgba(15,23,42,0.08);">
+              <div style="padding:16px;background:#d4edda;border:1px solid #c3e6cb;border-radius:8px;color:#155724;">
+                <strong>✓ Đã xác nhận hoàn tất</strong>
+                <p style="margin:8px 0 0;font-size:14px;">Bạn đã xác nhận hoàn tất đơn hàng. Đang chờ client xác nhận để nhận thanh toán.</p>
+              </div>
+            </form>
+          `;
+        }
+
+        return `
+          <form class="application-form" id="confirmCompletionForm" style="margin-top:24px;padding-top:24px;border-top:2px solid rgba(15,23,42,0.08);">
+            <h3 style="margin-top:0;">Xác nhận hoàn tất đơn hàng</h3>
+            <div data-error-confirm class="error-message" style="display:none;"></div>
+            <p style="color:var(--worker-shell-muted);margin-bottom:16px;">Upload ảnh chứng minh đã hoàn thành công việc. Sau khi client xác nhận, bạn sẽ nhận thanh toán (sẽ giảm 10% phí nền tảng).</p>
+            ${task.started_at ? `<p style="color:var(--worker-shell-muted);margin-top:-8px;">Bạn đã bắt đầu lúc: <strong>${new Date(task.started_at).toLocaleString()}</strong></p>` : ''}
+            
+            <div class="tm-input">
+              <label>Ảnh hoàn thành công việc <span style="color:#dc3545;">*</span></label>
+              <input type="file" name="completion_images" multiple accept="image/*" required />
+              <small style="color:var(--worker-shell-muted);">Upload ít nhất một ảnh chứng minh đã hoàn thành công việc</small>
+            </div>
+            
+            <button type="submit" class="worker-btn primary" data-submit-confirm>Xác nhận hoàn tất</button>
+          </form>
+        `;
+      }
+
+      function renderApplicationPanel(task, canAccept) {
+        // Check if worker is already assigned to this task
+        const isAssigned = task.worker_confirmed !== undefined;
+        
+        if (isAssigned) {
+          return `
+            <div class="application-form">
+              <div style="padding:16px;background:#d4edda;border:1px solid #c3e6cb;border-radius:8px;color:#155724;">
+                <strong>✓ Bạn đã nhận task này</strong>
+                <p style="margin:8px 0 0;font-size:14px;">Bạn có thể cập nhật tiến độ và xác nhận hoàn thành ở phía dưới.</p>
+              </div>
+              <button class="worker-btn ghost small" data-view-link="tasks-my" style="margin-top:12px;">Xem tất cả task</button>
+            </div>
+          `;
+        }
+
+        if (task.status !== 'open' && task.status !== 'waiting') {
+          return `
+            <div class="application-form">
+              <p style="text-align:center;color:var(--worker-shell-muted);margin:0;">Task đã đóng, không thể nhận task.</p>
+            </div>
+          `;
+        }
+
+        if (!canAccept) {
+          return `
+            <div class="application-form">
+              <p style="text-align:center;color:var(--worker-shell-muted);margin:0;">Bạn không thể nhận task này.</p>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="application-form" id="acceptTaskForm">
+            <h3 style="margin-top:0;">Nhận task này</h3>
+            <div data-error class="error-message" style="display:none;"></div>
+            <p style="color:var(--worker-shell-muted);margin-bottom:16px;">
+              Click nút bên dưới để nhận task này. Bạn sẽ được gán task ngay lập tức nếu đủ điều kiện.
+            </p>
+            <button type="button" class="worker-btn primary" data-accept-task>✓ Nhận task ngay</button>
+          </div>
+        `;
+      }
+
+      function attachMessageButton() {
+        if (!currentTask || !currentTask.client_id || !window.WorkerChatActions) return;
+        const anchor = root.querySelector('#message-anchor');
+        if (!anchor || anchor.hasChildNodes()) return;
+        const btn = WorkerChatActions.createButton({
+          recipientId: currentTask.client_id,
+          taskId,
+          label: currentTask.client_name ? `Nhắn ${currentTask.client_name}` : 'Nhắn client'
+        });
+        if (btn) {
+          btn.classList.add('worker-btn', 'small');
+          btn.style.background = 'linear-gradient(135deg,#6366f1,#8b5cf6)';
+          btn.style.color = '#fff';
+          anchor.appendChild(btn);
+        }
+      }
+
+      async function handleAcceptTask(event) {
+        event.preventDefault();
+        if (isSubmitting || !currentTask) return;
+
+        const form = root.querySelector('#acceptTaskForm');
+        const acceptBtn = form?.querySelector('[data-accept-task]');
+        const errorBox = form?.querySelector('[data-error]');
+
+        if (!confirm('Bạn chắc chắn muốn nhận task này? Bạn chỉ có thể nhận 1 task tại một thời điểm.')) {
+          return;
+        }
+
+        isSubmitting = true;
+        if (acceptBtn) {
+          acceptBtn.disabled = true;
+          acceptBtn.textContent = 'Đang xử lý...';
+        }
+        showError('', errorBox);
+
+        try {
+          const response = await api.post(`/worker/tasks/${currentTask.id}/accept`);
+          if (response.success) {
+            utils.toast?.('Đã nhận task thành công!', 'success');
+            await loadTask();
+          } else {
+            showError(response.message || 'Không thể nhận task', errorBox);
+            utils.toast?.(response.message || 'Không thể nhận task', 'error');
+          }
+        } catch (error) {
+          console.error('Không thể nhận task', error);
+          const errorMessage = error?.response?.data?.message || error?.message || 'Có lỗi xảy ra, vui lòng thử lại.';
+          showError(errorMessage, errorBox);
+          utils.toast?.(errorMessage, 'error');
+        } finally {
+          isSubmitting = false;
+          if (acceptBtn) {
+            acceptBtn.disabled = false;
+            acceptBtn.textContent = '✓ Nhận task ngay';
+          }
+        }
+      }
+
+      async function handleStartTask(event) {
+        event.preventDefault();
+        if (isUpdating || !currentTask) return;
+
+        const form = event.target;
+        const submitBtn = form.querySelector('[data-submit-start]');
+        const errorBox = form.querySelector('[data-error-start]');
+        const fileInput = form.querySelector('input[type="file"]');
+
+        if (!confirm('Bạn chắc chắn muốn bắt đầu task này?')) {
+          return;
+        }
+
+        const files = fileInput?.files;
+        viewLogger.info('Start task form submitted', {
+          filesCount: files?.length || 0
+        });
+
+        if (!files || files.length === 0) {
+          showError('Vui lòng upload ít nhất một ảnh khi bắt đầu task', errorBox);
+          return;
+        }
+
+        isUpdating = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Đang bắt đầu...';
+        showError('', errorBox);
+
+        try {
+          const startImages = await readFilesAsBase64(files);
+          viewLogger.info('Start images prepared', {
+            imagesCount: startImages.length
+          });
+
+          const payload = {
+            status: 'in_progress',
+            start_images: startImages
+          };
+          viewLogger.info('Sending start task request', {
+            payloadKeys: Object.keys(payload),
+            startImagesCount: startImages.length
+          });
+          const response = await api.put(`/worker/tasks/${currentTask.id}/update`, payload);
+          if (response.success) {
+            viewLogger.info('Start task request succeeded', {
+              resultingStatus: response.data?.status
+            });
+            utils.toast?.('Đã bắt đầu task thành công', 'success');
+            await loadTask();
+          } else {
+            viewLogger.warn('Start task request reported failure', response);
+            showError(response.message || 'Không thể bắt đầu task', errorBox);
+          }
+        } catch (error) {
+          viewLogger.error('Không thể bắt đầu task', { error: error.message });
+          const errorMessage = error?.response?.data?.message || error?.message || 'Có lỗi xảy ra, vui lòng thử lại.';
+          showError(errorMessage, errorBox);
+          utils.toast?.(errorMessage, 'error');
+        } finally {
+          isUpdating = false;
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Bắt đầu task';
+        }
+      }
+
+      async function handleConfirmCompletion(event) {
+        event.preventDefault();
+        if (isSubmitting || !currentTask) return;
+
+        const form = event.target;
+        const submitBtn = form.querySelector('[data-submit-confirm]');
+        const errorBox = form.querySelector('[data-error-confirm]');
+        const fileInput = form.querySelector('input[type="file"]');
+        
+        const files = fileInput?.files;
+        if (!files || files.length === 0) {
+          showError('Vui lòng upload ít nhất một ảnh hoàn thành công việc', errorBox);
+          return;
+        }
+
+        isSubmitting = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Đang xác nhận...';
+        showError('', errorBox);
+
+        try {
+          const completionImages = await readFilesAsBase64(files);
+
+          const response = await api.post(`/worker/tasks/${currentTask.id}/confirm-completion`, {
+            completion_images: completionImages
+          });
+
+          if (response.success) {
+            utils.toast?.('Đã xác nhận hoàn tất đơn hàng. Đang chờ client xác nhận.', 'success');
+            await loadTask();
+          } else {
+            showError(response.message || 'Không thể xác nhận hoàn tất', errorBox);
+          }
+        } catch (error) {
+          console.error('Không thể xác nhận hoàn tất', error);
+          const errorMessage = error?.message || 'Có lỗi xảy ra, vui lòng thử lại.';
+          showError(errorMessage, errorBox);
+          utils.toast?.(errorMessage, 'error');
+        } finally {
+          isSubmitting = false;
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Xác nhận hoàn tất';
+        }
+      }
+
+      function showError(message, node) {
+        if (!node) return;
+        if (!message) {
+          node.style.display = 'none';
+          node.textContent = '';
+          return;
+        }
+        node.textContent = message;
+        node.style.display = 'block';
+      }
+
+      loadTask();
+
+      return () => {
+        const acceptBtn = root.querySelector('[data-accept-task]');
+        acceptBtn?.removeEventListener('click', handleAcceptTask);
+        const startForm = root.querySelector('#startTaskForm');
+        startForm?.removeEventListener('submit', handleStartTask);
+        const confirmForm = root.querySelector('#confirmCompletionForm');
+        confirmForm?.removeEventListener('submit', handleConfirmCompletion);
+      };
+    }
+  });
+</script>

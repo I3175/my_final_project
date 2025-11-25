@@ -1,0 +1,272 @@
+<section class="view-surface" data-view="workers-search">
+  <div class="tm-section-header">
+    <div>
+      <p style="margin:0;color:var(--client-muted);">Kết nối worker</p>
+      <h2 style="margin:6px 0;">Tìm freelancer phù hợp cho task của bạn</h2>
+    </div>
+    <button class="tm-btn ghost" data-view-link="tasks-create">Đăng task ngay</button>
+  </div>
+
+  <div class="tm-card">
+    <div class="tm-form-row" style="gap:12px;flex-wrap:wrap;">
+      <div class="tm-input" style="min-width:180px;">
+        <label for="workerSort">Sắp xếp</label>
+        <select id="workerSort">
+          <option value="rating">Xếp hạng cao nhất</option>
+          <option value="completed">Nhiều task hoàn thành</option>
+          <option value="recent">Hoạt động gần đây</option>
+        </select>
+      </div>
+      <div class="tm-input" style="min-width:160px;">
+        <label for="workerMinRating">Điểm tối thiểu</label>
+        <select id="workerMinRating">
+          <option value="">Tất cả</option>
+          <option value="3.5">Từ 3.5 ★</option>
+          <option value="4">Từ 4.0 ★</option>
+          <option value="4.5">Từ 4.5 ★</option>
+        </select>
+      </div>
+      <div class="tm-input" style="min-width:160px;">
+        <label for="workerMinCompleted">Task hoàn thành</label>
+        <select id="workerMinCompleted">
+          <option value="">Tất cả</option>
+          <option value="5">Từ 5 task</option>
+          <option value="10">Từ 10 task</option>
+          <option value="20">Từ 20 task</option>
+        </select>
+      </div>
+      <div class="tm-input" style="min-width:160px;">
+        <label for="workerAvailability">Trạng thái</label>
+        <select id="workerAvailability">
+          <option value="">Tất cả</option>
+          <option value="available">Đang rảnh</option>
+          <option value="busy">Đang nhận việc</option>
+        </select>
+      </div>
+      <button class="tm-btn primary" data-action="apply-worker-filter">Lọc danh sách</button>
+      <button class="tm-btn ghost" data-action="reset-worker-filter">Xoá bộ lọc</button>
+    </div>
+    <div class="category-chips" data-worker-categories style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;"></div>
+  </div>
+
+  <div class="tm-card" data-workers-container>
+    <div class="loading-state">
+      <div class="spinner" style="border:3px solid rgba(15,23,42,0.1); border-top-color: var(--client-primary); border-radius:50%; width:22px; height:22px; animation: spin 0.9s linear infinite;"></div>
+      <span>Đang tìm worker phù hợp...</span>
+    </div>
+  </div>
+
+  <div class="tm-card" style="display:flex;justify-content:center;gap:12px;align-items:center;" data-worker-pagination hidden>
+    <button class="tm-btn ghost" data-action="worker-prev">← Trước</button>
+    <span data-worker-pageinfo style="font-weight:600;"></span>
+    <button class="tm-btn ghost" data-action="worker-next">Sau →</button>
+  </div>
+</section>
+
+<script>
+  ClientViews.register('workers-search', {
+    mount({ root }) {
+      if (!root) return;
+
+      const filters = {
+        sort: root.querySelector('#workerSort'),
+        minRating: root.querySelector('#workerMinRating'),
+        minCompleted: root.querySelector('#workerMinCompleted'),
+        availability: root.querySelector('#workerAvailability')
+      };
+      const categoriesEl = root.querySelector('[data-worker-categories]');
+      const listContainer = root.querySelector('[data-workers-container]');
+      const paginationBox = root.querySelector('[data-worker-pagination]');
+      const pageInfo = root.querySelector('[data-worker-pageinfo]');
+
+      const houseCategories = [
+        { id: '', label: 'Tất cả', icon: '✨' },
+        { id: 1, label: 'Dọn dẹp', icon: '🧹' },
+        { id: 2, label: 'Giặt ủi', icon: '🧺' },
+        { id: 3, label: 'Nấu ăn', icon: '🍳' },
+        { id: 4, label: 'Đi chợ', icon: '🛒' },
+        { id: 5, label: 'Pet care', icon: '🐶' },
+        { id: 6, label: 'Sắp xếp', icon: '📦' },
+        { id: 7, label: 'Vệ sinh sâu', icon: '🧽' },
+        { id: 8, label: 'Sửa chữa nhỏ', icon: '🔧' },
+        { id: 9, label: 'Trông trẻ', icon: '👶' },
+        { id: 10, label: 'Chăm người già', icon: '❤️' }
+      ];
+
+      const state = {
+        service_id: '',
+        page: 1,
+        totalPages: 1
+      };
+
+      function renderCategoryChips() {
+        categoriesEl.innerHTML = houseCategories
+          .map(
+            (cat) => `
+          <button type="button" class="tag-chip ${state.service_id == cat.id ? 'active' : ''}" data-service-id="${cat.id}">
+            <span>${cat.icon}</span> ${cat.label}
+          </button>`
+          )
+          .join('');
+
+        categoriesEl.querySelectorAll('[data-service-id]').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            state.service_id = chip.dataset.serviceId;
+            renderCategoryChips();
+            loadWorkers(1);
+          });
+        });
+      }
+
+      async function loadWorkers(page = 1) {
+        if (!listContainer) return;
+        listContainer.innerHTML = `
+          <div class="loading-state">
+            <div class="spinner" style="border:3px solid rgba(15,23,42,0.1); border-top-color: var(--client-primary); border-radius:50%; width:22px; height:22px; animation: spin 0.9s linear infinite;"></div>
+            <span>Đang tìm worker phù hợp...</span>
+          </div>
+        `;
+
+        const params = new URLSearchParams({
+          page,
+          limit: 8,
+          sort: filters.sort.value,
+          minRating: filters.minRating.value,
+          minCompleted: filters.minCompleted.value,
+          availability: filters.availability.value,
+          service_id: state.service_id
+        });
+
+        try {
+          const response = await api.get(`/client/workers/search?${params.toString()}`);
+          if (!response.success) throw new Error(response.message || 'API error');
+
+          const workers = response.data?.workers || [];
+          const pagination = response.data?.pagination || { page: 1, totalPages: 1 };
+          state.page = pagination.page;
+          state.totalPages = pagination.totalPages;
+
+          if (!workers.length) {
+            listContainer.innerHTML = '<div class="empty-state">Không tìm thấy worker nào. Hãy điều chỉnh bộ lọc.</div>';
+            paginationBox.hidden = true;
+            return;
+          }
+
+          listContainer.innerHTML = workers.map(renderWorkerCard).join('');
+          paginationBox.hidden = state.totalPages <= 1;
+          pageInfo.textContent = `Trang ${state.page} / ${state.totalPages}`;
+          if (window.TaskMasterRealtime?.syncPresenceBadges) {
+            window.TaskMasterRealtime.syncPresenceBadges(listContainer);
+          }
+        } catch (error) {
+          console.error('Failed to load workers', error);
+          listContainer.innerHTML = '<div class="empty-state">Không thể tải danh sách worker</div>';
+          paginationBox.hidden = true;
+        }
+      }
+
+      function renderWorkerCard(worker) {
+        const initials = (worker.full_name || 'W')
+          .split(' ')
+          .map((part) => part[0])
+          .join('')
+          .slice(0, 2)
+          .toUpperCase();
+        const rating = Number(worker.average_rating || 0).toFixed(1);
+        const onlineBadge = `
+          <span class="online-chip is-offline"
+                data-user-online="${worker.id}"
+                data-user-online-label="text"
+                data-online-text="Trực tuyến"
+                data-offline-text="Ngoại tuyến">
+            Ngoại tuyến
+          </span>
+        `;
+
+        return `
+          <article class="tm-card" style="margin-bottom:16px;border:1px solid var(--client-border);box-shadow:none;">
+            <div class="tm-section-header" style="align-items:flex-start;">
+              <div style="display:flex;gap:12px;">
+                <div class="client-avatar" style="width:60px;height:60px;font-size:20px;">${initials}</div>
+                <div>
+                  <strong>${worker.full_name || 'Worker'}</strong>
+                  <div style="color:var(--client-muted);font-size:13px;">${worker.title || 'Freelancer'}</div>
+                  <div style="color:#f59e0b;font-size:13px;">${rating} ★ (${worker.total_reviews || 0} đánh giá)</div>
+                  ${onlineBadge}
+                </div>
+              </div>
+              <span class="tm-pill ${worker.availability === 'available' ? 'success' : 'warning'}">
+                ${worker.availability === 'available' ? 'Đang rảnh' : 'Đang bận'}
+              </span>
+            </div>
+            <div style="display:flex;gap:16px;color:var(--client-muted);font-size:13px;margin:12px 0;flex-wrap:wrap;">
+              <span>✅ ${worker.completed_tasks || 0} task đã hoàn thành</span>
+              <span>🚀 ${worker.success_rate || 0}% thành công</span>
+              <span>💰 ${formatCurrency(worker.hourly_rate || 0)}/giờ</span>
+            </div>
+            ${
+              worker.skills && worker.skills.length
+                ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                    ${worker.skills.slice(0, 6).map((skill) => `<span class="tag-chip">${skill}</span>`).join('')}
+                  </div>`
+                : ''
+            }
+            <p style="color:var(--client-muted);margin-bottom:12px;">${worker.bio || 'Worker chưa cập nhật mô tả.'}</p>
+            <div class="tm-actions" style="gap:10px;">
+              <button class="tm-btn primary" data-view-link="workers-profile" data-param-id="${worker.id}">Xem hồ sơ</button>
+              <button class="tm-btn ghost" type="button" data-action="worker-message" data-worker-id="${worker.id}" data-worker-name="${worker.full_name || 'Worker'}">
+                Nhắn tin
+              </button>
+            </div>
+          </article>
+        `;
+      }
+
+      function formatCurrency(value) {
+        return Number(value || 0).toLocaleString('vi-VN') + 'đ';
+      }
+
+      function handleAction(event) {
+        const trigger = event.target.closest('[data-action]');
+        if (!trigger) return;
+        const action = trigger.dataset.action;
+        if (action === 'apply-worker-filter') {
+          loadWorkers(1);
+        } else if (action === 'reset-worker-filter') {
+          filters.sort.value = 'rating';
+          filters.minRating.value = '';
+          filters.minCompleted.value = '';
+          filters.availability.value = '';
+          state.service_id = '';
+          renderCategoryChips();
+          loadWorkers(1);
+        } else if (action === 'worker-prev' && state.page > 1) {
+          loadWorkers(state.page - 1);
+        } else if (action === 'worker-next' && state.page < state.totalPages) {
+          loadWorkers(state.page + 1);
+        } else if (action === 'worker-message') {
+          const workerId = trigger.dataset.workerId;
+          if (!workerId) return;
+          const taskId = trigger.dataset.taskId || null;
+
+          if (window.ClientChatActions?.openChat) {
+            ClientChatActions.openChat({ recipientId: workerId, taskId });
+          } else {
+            const params = new URLSearchParams({ view: 'messages', recipientId: workerId });
+            if (taskId) params.set('taskId', taskId);
+            window.location.href = `/client/index.html?${params.toString()}`;
+          }
+        }
+      }
+
+      root.addEventListener('click', handleAction);
+      renderCategoryChips();
+      loadWorkers(1);
+
+      return () => {
+        root.removeEventListener('click', handleAction);
+      };
+    }
+  });
+</script>
+

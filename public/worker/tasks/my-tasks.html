@@ -1,0 +1,276 @@
+<section class="worker-surface" data-view="tasks-my">
+  <div class="worker-card">
+    <div class="worker-section-header" style="align-items:flex-start;">
+      <div>
+        <p style="margin:0;color:var(--worker-shell-muted);">Task của tôi</p>
+        <h2 style="margin:6px 0;">Theo dõi trạng thái từng task</h2>
+        <p style="margin:6px 0 0;color:var(--worker-shell-muted);font-size:14px;">
+          Quản lý task đã nhận, cập nhật tiến độ và xác nhận hoàn thành.
+        </p>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="worker-btn ghost" data-view-link="tasks-available">Tìm thêm task</button>
+      </div>
+    </div>
+
+    <div class="worker-grid cols-3" style="margin-top:20px;">
+      <label class="tm-input">
+        <span>Theo trạng thái</span>
+        <select data-filter="status">
+          <option value="">Tất cả</option>
+          <option value="accepted">Đã nhận</option>
+          <option value="in_progress">Đang thực hiện</option>
+          <option value="completed">Hoàn thành</option>
+          <option value="cancelled">Đã hủy</option>
+        </select>
+      </label>
+      <label class="tm-input">
+        <span>Tìm kiếm</span>
+        <input type="text" placeholder="Nhập tên task..." data-filter="search" />
+      </label>
+      <label class="tm-input">
+        <span>Sắp xếp</span>
+        <select data-filter="sort">
+          <option value="newest">Mới nhất</option>
+          <option value="budget">Ngân sách cao nhất</option>
+          <option value="status">Theo trạng thái</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="worker-grid cols-4">
+    <div class="worker-stat">
+      <div class="worker-stat-label">Tổng task</div>
+      <div class="worker-stat-value" data-stat="total">0</div>
+    </div>
+    <div class="worker-stat">
+      <div class="worker-stat-label">Đã nhận</div>
+      <div class="worker-stat-value" data-stat="accepted">0</div>
+    </div>
+    <div class="worker-stat">
+      <div class="worker-stat-label">Đang thực hiện</div>
+      <div class="worker-stat-value" data-stat="in_progress">0</div>
+    </div>
+    <div class="worker-stat">
+      <div class="worker-stat-label">Hoàn thành</div>
+      <div class="worker-stat-value" data-stat="completed">0</div>
+    </div>
+  </div>
+
+  <div class="worker-card" data-task-list>
+    <div class="loading-state">
+      <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:22px;height:22px;animation:spin 0.9s linear infinite;"></div>
+      <span>Đang tải danh sách task...</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  WorkerViews.register('tasks-my', {
+    mount({ root }) {
+      if (!root) return;
+
+      const statNodes = {
+        total: root.querySelector('[data-stat="total"]'),
+        accepted: root.querySelector('[data-stat="accepted"]'),
+        in_progress: root.querySelector('[data-stat="in_progress"]'),
+        completed: root.querySelector('[data-stat="completed"]')
+      };
+      const taskList = root.querySelector('[data-task-list]');
+      const statusSelect = root.querySelector('[data-filter="status"]');
+      const searchInput = root.querySelector('[data-filter="search"]');
+      const sortSelect = root.querySelector('[data-filter="sort"]');
+
+      let cachedTasks = [];
+
+      async function loadStats() {
+        try {
+          const response = await api.get('/worker/tasks/my');
+          if (response.success && response.data) {
+            const tasks = response.data.tasks || [];
+            statNodes.total.textContent = tasks.length;
+            statNodes.accepted.textContent = tasks.filter(t => t.status === 'accepted').length;
+            statNodes.in_progress.textContent = tasks.filter(t => t.status === 'in_progress').length;
+            statNodes.completed.textContent = tasks.filter(t => t.status === 'completed').length;
+          }
+        } catch (error) {
+          console.error('Không thể tải thống kê task', error);
+        }
+      }
+
+      async function fetchTasks() {
+        taskList.innerHTML = `
+          <div class="loading-state">
+            <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:22px;height:22px;animation:spin 0.9s linear infinite;"></div>
+            <span>Đang tải danh sách task...</span>
+          </div>
+        `;
+
+        const status = statusSelect?.value;
+        const query = status ? `?status=${status}` : '';
+
+        try {
+          const response = await api.get(`/worker/tasks/my${query}`);
+          cachedTasks = response.success ? response.data?.tasks || [] : [];
+          renderTasks();
+        } catch (error) {
+          console.error('Không thể tải task', error);
+          taskList.innerHTML = `<div class="empty-state">Có lỗi xảy ra, vui lòng thử lại sau.</div>`;
+        }
+      }
+
+      function renderTasks() {
+        if (!taskList) return;
+
+        const keyword = searchInput?.value.trim().toLowerCase();
+        const sortBy = sortSelect?.value || 'newest';
+
+        let tasks = [...cachedTasks];
+
+        if (keyword) {
+          tasks = tasks.filter((task) => task.title?.toLowerCase().includes(keyword));
+        }
+
+        tasks.sort((a, b) => {
+          if (sortBy === 'budget') {
+            return Number(b.budget || 0) - Number(a.budget || 0);
+          }
+          if (sortBy === 'status') {
+            return (a.status || '').localeCompare(b.status || '');
+          }
+          return new Date(b.started_at || b.created_at) - new Date(a.started_at || a.created_at);
+        });
+
+        if (!tasks.length) {
+          taskList.innerHTML = `
+            <div class="empty-state">
+              <p>Không có task với bộ lọc hiện tại.</p>
+              <button class="worker-btn primary" data-view-link="tasks-available">Tìm task mới</button>
+            </div>
+          `;
+          return;
+        }
+
+        taskList.innerHTML = tasks.map(renderTaskCard).join('');
+        attachMessageButtons();
+      }
+
+      function renderTaskCard(task) {
+        const statusLabel = task.status?.toUpperCase() || 'UNKNOWN';
+        const canUpdate = (task.status === 'accepted' || task.status === 'in_progress');
+        const canConfirmCompletion = canUpdate && !task.worker_confirmed;
+        const isCompleted = task.status === 'completed';
+        
+        return `
+          <article class="tm-card task-card" style="margin-bottom:16px;border-radius:22px;" data-client-id="${task.client_id || ''}" data-task-id="${task.id}">
+            <div class="worker-section-header" style="align-items:flex-start;">
+              <div>
+                <h3 style="margin:0;">${task.title}</h3>
+                <p style="margin:4px 0 0;color:var(--worker-shell-muted);font-size:14px;">${task.category_name || 'Không danh mục'}</p>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;">
+                <span class="worker-pill ${task.status === 'completed' ? 'success' : task.status === 'in_progress' ? 'info' : 'info'}">${statusLabel}</span>
+              </div>
+            </div>
+            ${
+              task.description
+                ? `<p style="margin:14px 0;color:var(--worker-shell-muted);">${task.description.substring(0, 220)}${
+                    task.description.length > 220 ? '...' : ''
+                  }</p>`
+                : ''
+            }
+            <div class="application-details">
+              <div class="detail-row">
+                <span class="detail-label">Giá đã thỏa thuận</span>
+                <span class="detail-value" style="color:var(--success);font-weight:600;">${Number(task.agreed_price || task.budget || 0).toLocaleString('vi-VN')}đ</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">Ngân sách task</span>
+                <span class="detail-value">${Number(task.budget || 0).toLocaleString('vi-VN')}đ</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">Ngày bắt đầu</span>
+                <span class="detail-value">${task.started_at ? new Date(task.started_at).toLocaleDateString() : '—'}</span>
+              </div>
+              ${task.completed_at ? `
+                <div class="detail-row">
+                  <span class="detail-label">Ngày hoàn thành</span>
+                  <span class="detail-value">${new Date(task.completed_at).toLocaleDateString()}</span>
+                </div>
+              ` : ''}
+            </div>
+            <div class="client-info">
+              <div>
+                <strong>${task.client_name}</strong>
+                <div class="client-rating">⭐ ${task.client_rating ? task.client_rating.toFixed(1) : 'New'}</div>
+                ${task.client_phone ? `<div style="margin-top:4px;color:var(--worker-shell-muted);font-size:13px;">📞 ${task.client_phone}</div>` : ''}
+              </div>
+              <div id="msg-btn-${task.client_id || ''}"></div>
+            </div>
+            <div class="application-actions">
+              <button class="worker-btn ghost small" data-view-link="tasks-detail" data-param-id="${task.id}">Xem chi tiết</button>
+              ${
+                canUpdate
+                  ? `<button class="worker-btn primary small" data-view-link="tasks-detail" data-param-id="${task.id}" data-param-action="update">Cập nhật task</button>`
+                  : ''
+              }
+              ${
+                canConfirmCompletion
+                  ? `<button class="worker-btn primary small" data-view-link="tasks-detail" data-param-id="${task.id}" data-param-action="confirm">Xác nhận hoàn thành</button>`
+                  : ''
+              }
+            </div>
+          </article>
+        `;
+      }
+
+      function attachMessageButtons() {
+        if (!window.WorkerChatActions) return;
+        root.querySelectorAll('.task-card').forEach((card) => {
+          const container = card.querySelector('[id^="msg-btn-"]');
+          if (!container || container.hasChildNodes()) return;
+          const clientId = card.dataset.clientId;
+          const taskId = card.dataset.taskId;
+          if (!clientId) return;
+          const clientName = card.querySelector('.client-info strong')?.textContent?.trim() || 'Client';
+          const btn = WorkerChatActions.createButton({
+            recipientId: clientId,
+            taskId,
+            label: `Nhắn ${clientName}`
+          });
+          if (btn) {
+            btn.classList.add('worker-btn', 'small');
+            btn.style.background = 'linear-gradient(135deg,#6366f1,#8b5cf6)';
+            btn.style.color = '#fff';
+            container.appendChild(btn);
+          }
+        });
+      }
+
+      const handleSearchKey = (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          renderTasks();
+        }
+      };
+
+      const debouncedRender = utils.debounce(renderTasks, 250);
+
+      statusSelect?.addEventListener('change', fetchTasks);
+      sortSelect?.addEventListener('change', renderTasks);
+      searchInput?.addEventListener('input', debouncedRender);
+      searchInput?.addEventListener('keydown', handleSearchKey);
+
+      loadStats();
+      fetchTasks();
+
+      return () => {
+        statusSelect?.removeEventListener('change', fetchTasks);
+        sortSelect?.removeEventListener('change', renderTasks);
+        searchInput?.removeEventListener('input', debouncedRender);
+        searchInput?.removeEventListener('keydown', handleSearchKey);
+      };
+    }
+  });
+</script>

@@ -1,0 +1,576 @@
+<section class="worker-surface" data-view="tasks-available">
+  <div class="worker-card" style="background: linear-gradient(135deg, rgba(250, 204, 21, 0.1), rgba(249, 115, 22, 0.05)); border: 1px solid rgba(250, 204, 21, 0.25);">
+    <div class="worker-section-header" style="align-items:flex-start;">
+      <div>
+        <p style="margin:0;color:var(--worker-shell-muted);font-size:12px;text-transform:uppercase;letter-spacing:0.08em;">Marketplace</p>
+        <h2 style="margin:8px 0;font-size:28px;font-weight:700;background:linear-gradient(135deg, #f59e0b, #d97706);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Khám phá task đang mở</h2>
+        <p style="margin:8px 0 0;color:var(--worker-shell-muted);font-size:15px;line-height:1.6;">
+          Lọc theo ngân sách, vị trí và danh mục để tìm cơ hội phù hợp.
+        </p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="worker-btn ghost" data-action="reset-filter">🔄 Xoá bộ lọc</button>
+        <button class="worker-btn primary" data-action="apply-filter">✨ Áp dụng bộ lọc</button>
+      </div>
+    </div>
+
+    <div class="worker-grid cols-3" style="margin-top:20px;">
+      <label class="tm-input">
+        <span>Tìm kiếm</span>
+        <input type="text" placeholder="Từ khoá, tên client, kỹ năng..." data-filter="search" />
+      </label>
+      <label class="tm-input">
+        <span>Danh mục</span>
+        <select data-filter="category">
+          <option value="">Tất cả</option>
+        </select>
+      </label>
+      <label class="tm-input">
+        <span>Địa điểm</span>
+        <input type="text" placeholder="Ví dụ: Hà Nội" data-filter="location" />
+      </label>
+    </div>
+
+    <div class="worker-grid cols-3" style="margin-top:16px;">
+      <label class="tm-input">
+        <span>Ngân sách tối thiểu</span>
+        <input type="number" min="0" placeholder="Từ (VNĐ)" data-filter="min-budget" />
+      </label>
+      <label class="tm-input">
+        <span>Ngân sách tối đa</span>
+        <input type="number" min="0" placeholder="Đến (VNĐ)" data-filter="max-budget" />
+      </label>
+      <label class="tm-input">
+        <span>Số lượng hiển thị</span>
+        <select data-filter="limit">
+          <option value="10">10 task</option>
+          <option value="20" selected>20 task</option>
+          <option value="30">30 task</option>
+        </select>
+      </label>
+    </div>
+
+    <div style="margin-top:18px;display:flex;flex-wrap:wrap;gap:18px;">
+      <label style="display:flex;align-items:center;gap:10px;">
+        <input type="checkbox" data-filter="hide-applied" checked />
+        <span>Ẩn task đã ứng tuyển</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:10px;">
+        <input type="checkbox" data-filter="only-open" checked />
+        <span>Chỉ hiển thị task đang mở</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:10px;">
+        <input type="checkbox" data-filter="high-budget" />
+        <span>Ưu tiên ngân sách &gt; 200.000đ</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="worker-grid cols-3">
+    <div class="worker-stat">
+      <div class="worker-stat-label">Tổng ứng tuyển</div>
+      <div class="worker-stat-value" data-stat="total">0</div>
+    </div>
+    <div class="worker-stat">
+      <div class="worker-stat-label">Đang chờ</div>
+      <div class="worker-stat-value" data-stat="pending">0</div>
+    </div>
+    <div class="worker-stat">
+      <div class="worker-stat-label">Được nhận</div>
+      <div class="worker-stat-value" data-stat="accepted">0</div>
+    </div>
+  </div>
+
+  <div class="worker-card" data-filter-summary>
+    <strong>Bộ lọc hiện tại:</strong>
+    <span style="margin-left:8px;color:var(--worker-shell-muted);">Không có bộ lọc nào được áp dụng.</span>
+  </div>
+
+  <div class="worker-card" style="padding:0;overflow:hidden;">
+    <div data-task-feed style="max-height:600px;overflow-y:auto;padding:20px;">
+    <div class="loading-state">
+      <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:22px;height:22px;animation:spin 0.9s linear infinite;"></div>
+      <span>Đang tải danh sách task...</span>
+    </div>
+    </div>
+    <div data-pagination style="padding:16px 20px;border-top:1px solid var(--worker-shell-border);display:none;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;"></div>
+  </div>
+</section>
+
+<script>
+  WorkerViews.register('tasks-available', {
+    mount({ root, params }) {
+      if (!root) return;
+
+      const statNodes = {
+        total: root.querySelector('[data-stat="total"]'),
+        pending: root.querySelector('[data-stat="pending"]'),
+        accepted: root.querySelector('[data-stat="accepted"]')
+      };
+      const taskFeed = root.querySelector('[data-task-feed]');
+      const paginationContainer = root.querySelector('[data-pagination]');
+      const summaryBox = root.querySelector('[data-filter-summary]');
+      const filterFields = {
+        search: root.querySelector('[data-filter="search"]'),
+        category: root.querySelector('[data-filter="category"]'),
+        location: root.querySelector('[data-filter="location"]'),
+        minBudget: root.querySelector('[data-filter="min-budget"]'),
+        maxBudget: root.querySelector('[data-filter="max-budget"]'),
+        limit: root.querySelector('[data-filter="limit"]'),
+        hideApplied: root.querySelector('[data-filter="hide-applied"]'),
+        onlyOpen: root.querySelector('[data-filter="only-open"]'),
+        highBudget: root.querySelector('[data-filter="high-budget"]')
+      };
+      const resetBtn = root.querySelector('[data-action="reset-filter"]');
+      const applyBtn = root.querySelector('[data-action="apply-filter"]');
+
+      const HOUSEWORK_CATEGORIES = [
+        { id: 1, name: 'Cleaning', icon: '🧹' },
+        { id: 2, name: 'Laundry', icon: '🧺' },
+        { id: 3, name: 'Cooking', icon: '🍳' },
+        { id: 4, name: 'Shopping', icon: '🛒' },
+        { id: 5, name: 'Pet Care', icon: '🐶' },
+        { id: 6, name: 'Organizing', icon: '📦' },
+        { id: 7, name: 'Deep Cleaning', icon: '🧽' },
+        { id: 8, name: 'Home Repair', icon: '🔧' },
+        { id: 9, name: 'Babysitting', icon: '👶' },
+        { id: 10, name: 'Elder Care', icon: '❤️' }
+      ];
+
+      const state = {
+        filters: {
+          search: '',
+          category_id: '',
+          location: '',
+          min_budget: '',
+          max_budget: '',
+          limit: 20,
+          hideApplied: true,
+          onlyOpen: true,
+          highBudget: false
+        },
+        currentPage: 1,
+        pagination: null,
+        highlightId: params?.highlight ? Number(params.highlight) : null
+      };
+
+      populateCategories();
+
+      async function loadStats() {
+        try {
+          const response = await api.get('/worker/applications/stats');
+          if (response && response.success && response.data) {
+            const stats = response.data;
+            if (statNodes.total) statNodes.total.textContent = stats.total_applications ?? 0;
+            if (statNodes.pending) statNodes.pending.textContent = stats.pending ?? 0;
+            if (statNodes.accepted) statNodes.accepted.textContent = stats.accepted ?? 0;
+          } else {
+            console.warn('Stats API returned unexpected structure:', response);
+            // Set defaults
+            if (statNodes.total) statNodes.total.textContent = '0';
+            if (statNodes.pending) statNodes.pending.textContent = '0';
+            if (statNodes.accepted) statNodes.accepted.textContent = '0';
+          }
+        } catch (error) {
+          console.error('Không thể tải thống kê worker', error);
+          // Set defaults on error
+          if (statNodes.total) statNodes.total.textContent = '0';
+          if (statNodes.pending) statNodes.pending.textContent = '0';
+          if (statNodes.accepted) statNodes.accepted.textContent = '0';
+        }
+      }
+
+      function syncFiltersFromUI() {
+        state.filters.search = filterFields.search?.value.trim() || '';
+        state.filters.category_id = filterFields.category?.value || '';
+        state.filters.location = filterFields.location?.value.trim() || '';
+        state.filters.min_budget = filterFields.minBudget?.value || '';
+        state.filters.max_budget = filterFields.maxBudget?.value || '';
+        state.filters.limit = Number(filterFields.limit?.value || 20);
+        state.filters.hideApplied = Boolean(filterFields.hideApplied?.checked);
+        state.filters.onlyOpen = Boolean(filterFields.onlyOpen?.checked);
+        state.filters.highBudget = Boolean(filterFields.highBudget?.checked);
+      }
+
+      function updateSummary() {
+        if (!summaryBox) return;
+        const active = [];
+        if (state.filters.search) active.push(`Từ khoá "${state.filters.search}"`);
+        if (state.filters.category_id) {
+          const cat = HOUSEWORK_CATEGORIES.find((c) => String(c.id) === state.filters.category_id);
+          active.push(`Danh mục ${cat ? cat.name : state.filters.category_id}`);
+        }
+        if (state.filters.location) active.push(`Địa điểm "${state.filters.location}"`);
+        if (state.filters.min_budget || state.filters.max_budget) {
+          active.push(`Ngân sách ${state.filters.min_budget || 0} - ${state.filters.max_budget || '∞'}`);
+        }
+        if (state.filters.hideApplied) active.push('Ẩn task đã ứng tuyển');
+        if (state.filters.onlyOpen) active.push('Chỉ task đang mở');
+        if (state.filters.highBudget) active.push('Ưu tiên > $200');
+
+        summaryBox.innerHTML = active.length
+          ? `<strong>Bộ lọc hiện tại:</strong> <span style="margin-left:8px;color:var(--worker-shell-text);">${active.join(
+              ' • '
+            )}</span>`
+          : `<strong>Bộ lọc hiện tại:</strong> <span style="margin-left:8px;color:var(--worker-shell-muted);">Không có bộ lọc nào được áp dụng.</span>`;
+      }
+
+      async function loadTasks(page = 1) {
+        if (!taskFeed) return;
+        state.currentPage = page;
+        syncFiltersFromUI();
+        updateSummary();
+
+        taskFeed.innerHTML = `
+          <div class="loading-state">
+            <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:22px;height:22px;animation:spin 0.9s linear infinite;"></div>
+            <span>Đang tải task...</span>
+          </div>
+        `;
+
+        const params = new URLSearchParams();
+        params.set('page', page);
+        if (state.filters.search) params.set('search', state.filters.search);
+        if (state.filters.category_id) params.set('category_id', state.filters.category_id);
+        if (state.filters.location) params.set('location', state.filters.location);
+        if (state.filters.min_budget) params.set('min_budget', state.filters.min_budget);
+        if (state.filters.max_budget) params.set('max_budget', state.filters.max_budget);
+        if (state.filters.limit) params.set('limit', state.filters.limit);
+
+        try {
+          const response = await api.get(`/worker/tasks?${params.toString()}`);
+          
+          // Parse response đúng cách
+          // API trả về: { success: true, data: { tasks: [], pagination: {} } }
+          let tasks = [];
+          let pagination = null;
+          
+          if (response && response.success && response.data) {
+            if (Array.isArray(response.data)) {
+              // Fallback: nếu data là array trực tiếp
+              tasks = response.data;
+            } else if (response.data.tasks && Array.isArray(response.data.tasks)) {
+              tasks = response.data.tasks;
+              pagination = response.data.pagination || null;
+            } else {
+              tasks = [];
+            }
+          } else {
+            console.warn('Unexpected API response structure:', response);
+            tasks = [];
+          }
+
+          // Apply client-side filters
+          if (state.filters.onlyOpen) {
+            // Filter tasks with status 'open' or 'waiting' (both mean available)
+            tasks = tasks.filter((task) => {
+              const status = (task.status || '').toLowerCase();
+              return status === 'open' || status === 'waiting';
+            });
+          }
+
+          if (state.filters.hideApplied) {
+            tasks = tasks.filter((task) => !task.user_application || !task.user_application.id);
+          }
+
+          if (state.filters.highBudget) {
+            tasks = tasks.filter((task) => Number(task.budget || 0) >= 200);
+          }
+
+          if (!tasks.length) {
+            taskFeed.innerHTML = `
+              <div class="empty-state">
+                <p style="margin:0 0 16px;color:var(--worker-shell-muted);">Không tìm thấy task phù hợp. Thử điều chỉnh bộ lọc hoặc xóa điều kiện.</p>
+                <button class="worker-btn ghost" data-action="reset-filter">🔄 Đặt lại bộ lọc</button>
+              </div>
+            `;
+            paginationContainer.style.display = 'none';
+            return;
+          }
+
+          // Render tasks
+          taskFeed.innerHTML = tasks.map(renderTaskCard).join('');
+          attachMessageButtons();
+          
+          // Update pagination - use client-side filtered count if pagination not available
+          if (pagination) {
+            state.pagination = pagination;
+          } else {
+            // Create pagination from filtered results
+            const totalFiltered = tasks.length;
+            state.pagination = {
+              page: state.currentPage,
+              limit: state.filters.limit,
+              total: totalFiltered,
+              totalPages: Math.ceil(totalFiltered / state.filters.limit)
+            };
+          }
+          renderPagination();
+          
+          // Highlight task if specified
+          if (state.highlightId) {
+            setTimeout(() => {
+              const highlightCard = taskFeed.querySelector(`[data-task-id="${state.highlightId}"]`);
+              if (highlightCard) {
+                highlightCard.classList.add('task-highlight');
+                highlightCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => highlightCard.classList.remove('task-highlight'), 2200);
+              }
+              state.highlightId = null;
+            }, 100);
+          }
+        } catch (error) {
+          console.error('Không thể tải task', error);
+          const errorMessage = error?.message || error?.response?.data?.message || 'Lỗi không xác định';
+          taskFeed.innerHTML = `
+            <div class="empty-state">
+              <p style="margin:0 0 16px;color:var(--worker-danger);">Có lỗi khi tải dữ liệu task: ${errorMessage}</p>
+              <button class="worker-btn primary" onclick="location.reload()">🔄 Tải lại trang</button>
+            </div>
+          `;
+          paginationContainer.style.display = 'none';
+        }
+      }
+
+      function renderPagination() {
+        if (!paginationContainer) return;
+        
+        const pagination = state.pagination;
+        if (!pagination || !pagination.totalPages || pagination.totalPages <= 1) {
+          paginationContainer.style.display = 'none';
+          return;
+        }
+
+        const { page = 1, totalPages = 1, total = 0 } = pagination;
+        paginationContainer.style.display = 'flex';
+
+        let html = `
+          <span style="color:var(--worker-shell-muted);font-size:13px;margin-right:8px;">
+            Trang ${page} / ${totalPages} (${total} task)
+          </span>
+          <button 
+            class="worker-btn ghost small" 
+            data-pagination-page="${page - 1}"
+            ${page === 1 ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}
+          >
+            ‹ Trước
+          </button>
+        `;
+
+        // Show page numbers (compact)
+        const maxVisible = 5;
+        let startPage = Math.max(1, page - Math.floor(maxVisible / 2));
+        let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+        
+        if (endPage - startPage < maxVisible - 1) {
+          startPage = Math.max(1, endPage - maxVisible + 1);
+        }
+
+        if (startPage > 1) {
+          html += `<button class="worker-btn ghost small" data-pagination-page="1">1</button>`;
+          if (startPage > 2) {
+            html += `<span style="color:var(--worker-shell-muted);padding:0 4px;">...</span>`;
+          }
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+          html += `
+            <button 
+              class="worker-btn ${i === page ? 'primary' : 'ghost'} small"
+              data-pagination-page="${i}"
+            >
+              ${i}
+            </button>
+          `;
+        }
+
+        if (endPage < totalPages) {
+          if (endPage < totalPages - 1) {
+            html += `<span style="color:var(--worker-shell-muted);padding:0 4px;">...</span>`;
+          }
+          html += `<button class="worker-btn ghost small" data-pagination-page="${totalPages}">${totalPages}</button>`;
+        }
+
+        html += `
+          <button 
+            class="worker-btn ghost small"
+            data-pagination-page="${page + 1}"
+            ${page === totalPages ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}
+          >
+            Sau ›
+          </button>
+        `;
+
+        paginationContainer.innerHTML = html;
+        
+        // Attach event listeners
+        paginationContainer.querySelectorAll('[data-pagination-page]').forEach(btn => {
+          if (!btn.disabled) {
+            btn.addEventListener('click', (e) => {
+              e.preventDefault();
+              const targetPage = parseInt(e.target.dataset.paginationPage || e.target.closest('[data-pagination-page]')?.dataset.paginationPage);
+              if (targetPage && targetPage > 0 && targetPage <= totalPages) {
+                loadTasks(targetPage);
+              }
+            });
+          }
+        });
+      }
+
+      function renderTaskCard(task) {
+        // Ensure all fields are properly handled
+        const hasApplied = Boolean(task.user_application && task.user_application.id);
+        const statusText = hasApplied 
+          ? (task.user_application?.status || 'pending')?.toUpperCase() 
+          : 'OPEN';
+        const budget = task.budget ? Number(task.budget).toLocaleString('vi-VN') : '0';
+        const categoryName = task.category_name || task.service_name || 'Không danh mục';
+        const clientName = task.client_name || task.client_name || 'Client';
+        const clientRating = task.client_rating ? Number(task.client_rating).toFixed(1) : 'New';
+        const applicationsCount = task.applications_count || 0;
+        const location = task.location || '';
+        const deadline = task.deadline ? new Date(task.deadline).toLocaleDateString('vi-VN') : null;
+        const description = task.description || '';
+        
+        // Parse required_skills safely
+        let requiredSkills = [];
+        try {
+          if (Array.isArray(task.required_skills)) {
+            requiredSkills = task.required_skills;
+          } else if (typeof task.required_skills === 'string' && task.required_skills) {
+            requiredSkills = JSON.parse(task.required_skills);
+          }
+        } catch (e) {
+          console.warn('Failed to parse required_skills for task', task.id, e);
+          requiredSkills = [];
+        }
+        
+        return `
+          <article class="tm-card task-card" style="margin-bottom:20px;border-radius:24px;padding:24px;background:var(--worker-shell-surface);border:1px solid var(--worker-shell-border);box-shadow:0 4px 12px rgba(0,0,0,0.06);transition:all 0.3s ease;" data-task-id="${task.id}" data-client-id="${task.client_id}" data-client-name="${clientName}">
+            <div class="worker-section-header" style="gap:12px;align-items:flex-start;margin-bottom:16px;">
+              <div style="flex:1;">
+                <h3 style="margin:0;font-size:20px;font-weight:700;line-height:1.3;">${task.title || 'Không có tiêu đề'}</h3>
+                <p style="margin:6px 0 0;color:var(--worker-shell-muted);font-size:14px;display:flex;align-items:center;gap:6px;">
+                  <span>📂</span> ${categoryName}
+                </p>
+              </div>
+              ${
+                hasApplied
+                  ? `<span class="worker-pill info" style="flex-shrink:0;padding:8px 14px;font-weight:600;">ĐÃ ỨNG (${statusText})</span>`
+                  : `<span class="worker-pill success" style="flex-shrink:0;padding:8px 14px;font-weight:600;background:rgba(34,197,94,0.15);color:#15803d;">AVAILABLE</span>`
+              }
+            </div>
+            ${
+              description
+                ? `<p style="margin:16px 0;color:var(--worker-shell-text);line-height:1.7;font-size:14px;padding:14px;background:rgba(250,204,21,0.05);border-radius:12px;border-left:3px solid var(--worker-primary);">${description.substring(0, 220)}${
+                    description.length > 220 ? '...' : ''
+                  }</p>`
+                : ''
+            }
+            <div style="display:flex;gap:16px;flex-wrap:wrap;color:var(--worker-shell-muted);font-size:13px;padding:14px;background:rgba(250,204,21,0.06);border-radius:12px;margin:16px 0;">
+              <span style="display:flex;align-items:center;gap:4px;font-weight:600;color:var(--worker-primary-dark);">💰 <strong style="color:var(--worker-shell-text);">${budget}đ</strong></span>
+              ${location ? `<span style="display:flex;align-items:center;gap:4px;">📍 ${location}</span>` : ''}
+              <span style="display:flex;align-items:center;gap:4px;">👥 ${applicationsCount} ứng viên</span>
+              ${deadline ? `<span style="display:flex;align-items:center;gap:4px;">📅 ${deadline}</span>` : ''}
+            </div>
+            ${
+              requiredSkills && requiredSkills.length > 0
+                ? `<div class="skills-tags" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;">
+                    ${requiredSkills.map((skill) => `<span class="skill-tag" style="padding:6px 12px;border-radius:8px;background:rgba(250,204,21,0.12);border:1px solid rgba(250,181,21,0.3);font-size:12px;font-weight:600;color:var(--worker-primary-dark);">${skill}</span>`).join('')}
+                  </div>`
+                : ''
+            }
+            <div class="client-info" style="margin-top:20px;padding-top:18px;border-top:1px solid var(--worker-shell-border);display:flex;align-items:center;justify-content:space-between;gap:16px;">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="worker-avatar" style="width:40px;height:40px;font-size:16px;">${clientName[0]?.toUpperCase() || 'C'}</div>
+                <div>
+                  <strong style="display:block;font-size:15px;">${clientName}</strong>
+                  <div class="client-rating" style="font-size:13px;color:var(--worker-warning);margin-top:2px;">⭐ ${clientRating}</div>
+                </div>
+              </div>
+              <div id="message-anchor-${task.id}"></div>
+            </div>
+            <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
+              ${
+                hasApplied
+                  ? `<button class="worker-btn ghost small" data-view-link="tasks-my" style="flex:1;">✓ Đã nhận task</button>`
+                  : `<button class="worker-btn primary small" data-view-link="tasks-detail" data-param-id="${task.id}" style="flex:1;">🚀 Nhận task ngay</button>`
+              }
+              <button class="worker-btn ghost small" data-view-link="tasks-detail" data-param-id="${task.id}">Xem chi tiết →</button>
+            </div>
+          </article>
+        `;
+      }
+
+      function populateCategories() {
+        const select = filterFields.category;
+        if (!select) return;
+        HOUSEWORK_CATEGORIES.forEach((category) => {
+          const option = document.createElement('option');
+          option.value = category.id;
+          option.textContent = `${category.icon} ${category.name}`;
+          select.appendChild(option);
+        });
+      }
+
+      function attachMessageButtons() {
+        if (!window.WorkerChatActions) return;
+        root.querySelectorAll('.task-card').forEach((card) => {
+          const taskId = card.dataset.taskId;
+          const anchor = card.querySelector(`#message-anchor-${taskId}`);
+          if (!anchor || anchor.hasChildNodes()) return;
+          const clientId = card.dataset.clientId;
+          if (!clientId) return;
+          const clientName = card.dataset.clientName || 'Client';
+          const btn = WorkerChatActions.createButton({
+            recipientId: clientId,
+            taskId,
+            label: `Nhắn ${clientName}`
+          });
+          if (btn) {
+            btn.classList.add('worker-btn', 'small');
+            btn.style.background = 'linear-gradient(135deg,#6366f1,#8b5cf6)';
+            btn.style.color = '#fff';
+            anchor.appendChild(btn);
+          }
+        });
+      }
+
+      function resetFilters() {
+        Object.values(filterFields).forEach((field) => {
+          if (!field) return;
+          if (field.type === 'checkbox') {
+            field.checked = field.dataset.filter === 'hide-applied' || field.dataset.filter === 'only-open';
+            if (field.dataset.filter === 'high-budget') field.checked = false;
+          } else if (field.tagName === 'SELECT') {
+            field.selectedIndex = field.dataset.filter === 'limit' ? 1 : 0;
+          } else {
+            field.value = '';
+          }
+        });
+        state.currentPage = 1;
+        loadTasks(1);
+      }
+
+      const handleSearchKey = (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          loadTasks();
+        }
+      };
+
+      applyBtn?.addEventListener('click', () => loadTasks(1));
+      resetBtn?.addEventListener('click', resetFilters);
+      filterFields.search?.addEventListener('keydown', handleSearchKey);
+
+      loadStats();
+      loadTasks();
+
+      return () => {
+        applyBtn?.removeEventListener('click', loadTasks);
+        resetBtn?.removeEventListener('click', resetFilters);
+        filterFields.search?.removeEventListener('keydown', handleSearchKey);
+      };
+    }
+  });
+</script>

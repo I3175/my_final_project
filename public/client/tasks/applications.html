@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Applications - TaskMaster</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f5f7fa;
+    }
+    .navbar {
+      background: white;
+      padding: 15px 30px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .navbar h1 { color: #667eea; font-size: 24px; }
+    .nav-links a {
+      color: #333; text-decoration: none; padding: 8px 16px; border-radius: 6px; margin-left: 10px;
+    }
+    .nav-links a.active { background: #e3f2fd; color: #1976d2; }
+    .btn-logout { padding: 8px 16px; background: #ff4757; color: white; border: none; border-radius: 6px; cursor: pointer; }
+
+    .container { max-width: 1200px; margin: 40px auto; padding: 0 20px; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+    .header h2 { color: #333; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .stat-card {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .stat-card h3 {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 10px;
+    }
+    .stat-card .value {
+      font-size: 32px;
+      font-weight: bold;
+      color: #667eea;
+    }
+
+    .filters {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    .filters select,
+    .filters input {
+      padding: 10px;
+      border: 2px solid #e1e8ed;
+      border-radius: 8px;
+    }
+
+    .applications-list {
+      display: grid;
+      gap: 20px;
+    }
+    .application-card {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      transition: transform 0.2s;
+    }
+    .application-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .application-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      margin-bottom: 15px;
+    }
+    .application-card h3 {
+      color: #333;
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+    .status-badge {
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-pending { background: #fff3e0; color: #f57c00; }
+    .status-accepted { background: #e8f5e9; color: #388e3c; }
+    .status-rejected { background: #ffebee; color: #d32f2f; }
+    .status-withdrawn { background: #f5f5f5; color: #666; }
+
+    .task-info {
+      background: #f5f7fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+    }
+    .task-info h4 {
+      color: #667eea;
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+    .task-info p {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .application-details {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+    }
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    .detail-row:last-child {
+      margin-bottom: 0;
+    }
+    .detail-label { color: #666; }
+    .detail-value { color: #333; font-weight: 600; }
+
+    .worker-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 15px;
+      background: #f5f7fa;
+      border-radius: 8px;
+      margin: 15px 0;
+    }
+    .worker-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 18px;
+    }
+    .worker-rating { color: #ffa726; font-size: 14px; }
+
+    .cover-letter {
+      background: #f5f7fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      border-left: 4px solid #667eea;
+    }
+    .cover-letter p {
+      color: #666;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .application-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+    .btn-action {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .btn-view {
+      background: #667eea;
+      color: white;
+    }
+    .btn-accept {
+      background: #4caf50;
+      color: white;
+    }
+    .btn-reject {
+      background: #ef5350;
+      color: white;
+    }
+    .btn-accept:disabled,
+    .btn-reject:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      background: white;
+      border-radius: 12px;
+    }
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <h1>TaskMaster</h1>
+    <div class="nav-links">
+      <a href="../index.html">Dashboard</a>
+      <a href="list.html">My Tasks</a>
+      <a href="create.html">Post Task</a>
+      <a href="applications.html" class="active">Applications</a>
+      <a href="../messages/chat.html">Messages</a>
+    </div>
+    <div class="user-info">
+      <span id="userName">Client</span>
+      <button class="btn-logout" onclick="Auth.logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="header">
+      <h2>Task Applications</h2>
+    </div>
+
+    <div class="stats" id="stats">
+      <div class="stat-card">
+        <h3>Total Applications</h3>
+        <div class="value" id="totalApps">0</div>
+      </div>
+      <div class="stat-card">
+        <h3>Pending</h3>
+        <div class="value" id="pendingApps">0</div>
+      </div>
+      <div class="stat-card">
+        <h3>Accepted</h3>
+        <div class="value" id="acceptedApps">0</div>
+      </div>
+      <div class="stat-card">
+        <h3>Rejected</h3>
+        <div class="value" id="rejectedApps">0</div>
+      </div>
+    </div>
+
+    <div class="filters">
+      <select id="taskFilter" onchange="loadApplications()">
+        <option value="">All Tasks</option>
+      </select>
+      <select id="statusFilter" onchange="loadApplications()">
+        <option value="">All Status</option>
+        <option value="pending">Pending</option>
+        <option value="accepted">Accepted</option>
+        <option value="rejected">Rejected</option>
+        <option value="withdrawn">Withdrawn</option>
+      </select>
+    </div>
+
+    <div id="applicationList" class="applications-list">
+      <div class="loading">Loading applications...</div>
+    </div>
+  </div>
+
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/auth.js"></script>
+  <script src="/assets/js/utils.js"></script>
+  <script src="/assets/js/chat-client.js"></script>
+  <script src="/assets/js/client-chat-actions.js"></script>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!Auth.requireAuth(['client'])) {
+      return;
+    }
+
+    const user = Auth.getUser();
+    document.getElementById('userName').textContent = user.full_name || user.email;
+
+    let allTasks = [];
+    let allApplications = [];
+
+    async function loadTasks() {
+      try {
+        const data = await api.get('/client/tasks');
+        if (data.success) {
+          allTasks = data.data.tasks || [];
+          const taskFilter = document.getElementById('taskFilter');
+          taskFilter.innerHTML = '<option value="">All Tasks</option>' +
+            allTasks.map(task => `<option value="${task.id}">${task.title}</option>`).join('');
+        }
+      } catch (err) {
+        console.error('Load tasks error:', err);
+      }
+    }
+
+    async function loadStats() {
+      try {
+        // Tính stats từ allApplications
+        const total = allApplications.length;
+        const pending = allApplications.filter(a => a.status === 'pending').length;
+        const accepted = allApplications.filter(a => a.status === 'accepted').length;
+        const rejected = allApplications.filter(a => a.status === 'rejected').length;
+
+        document.getElementById('totalApps').textContent = total;
+        document.getElementById('pendingApps').textContent = pending;
+        document.getElementById('acceptedApps').textContent = accepted;
+        document.getElementById('rejectedApps').textContent = rejected;
+      } catch (err) {
+        console.error('Load stats error:', err);
+      }
+    }
+
+    async function loadApplications() {
+      const applicationList = document.getElementById('applicationList');
+      applicationList.innerHTML = '<div class="loading">Loading applications...</div>';
+
+      const taskId = document.getElementById('taskFilter').value;
+      const status = document.getElementById('statusFilter').value;
+
+      try {
+        // Load từ tất cả tasks
+        const tasksData = await api.get('/client/tasks');
+        if (!tasksData.success) {
+          throw new Error('Failed to load tasks');
+        }
+
+        const tasks = tasksData.data.tasks || [];
+        allApplications = [];
+
+        // Load applications cho từng task
+        for (const task of tasks) {
+          if (taskId && task.id != taskId) continue;
+
+          try {
+            const appData = await api.get(`/client/tasks/${task.id}/applications`);
+            if (appData.success) {
+              const apps = appData.data || [];
+              apps.forEach(app => {
+                app.task_title = task.title;
+                app.task_id = task.id;
+              });
+              allApplications.push(...apps);
+            }
+          } catch (err) {
+            console.error(`Error loading applications for task ${task.id}:`, err);
+          }
+        }
+
+        // Filter theo status
+        let filtered = allApplications;
+        if (status) {
+          filtered = allApplications.filter(a => a.status === status);
+        }
+
+        if (filtered.length > 0) {
+          applicationList.innerHTML = filtered.map(app => renderApplication(app)).join('');
+          setTimeout(attachMessageButtons, 100);
+        } else {
+          applicationList.innerHTML = `
+            <div class="empty-state">
+              <h3>No applications found</h3>
+              <p>${taskId ? 'This task has no applications yet.' : 'You have no applications yet.'}</p>
+            </div>
+          `;
+        }
+
+        loadStats();
+      } catch (err) {
+        console.error('Load applications error:', err);
+        applicationList.innerHTML = `
+          <div class="empty-state">
+            <h3>Error loading applications</h3>
+            <p>Please try again later</p>
+          </div>
+        `;
+      }
+    }
+
+    function renderApplication(app) {
+      const statusClass = `status-${app.status}`;
+      const canAccept = app.status === 'pending';
+      const canReject = app.status === 'pending';
+
+      return `
+        <div class="application-card" data-worker-id="${app.worker_id}" data-task-id="${app.task_id}">
+          <div class="application-header">
+            <div>
+              <h3>${app.task_title || 'Task'}</h3>
+              <span style="color: #666; font-size: 14px;">Application #${app.id}</span>
+            </div>
+            <span class="status-badge ${statusClass}">${app.status.toUpperCase()}</span>
+          </div>
+
+          <div class="task-info">
+            <h4>📋 Task Information</h4>
+            <p><strong>Task ID:</strong> #${app.task_id}</p>
+            <p><strong>Task Title:</strong> ${app.task_title || 'N/A'}</p>
+          </div>
+
+          <div class="application-details">
+            <div class="detail-row">
+              <span class="detail-label">Proposed Price:</span>
+              <span class="detail-value">$${app.proposed_price || 'N/A'}</span>
+            </div>
+            ${app.estimated_days ? `
+              <div class="detail-row">
+                <span class="detail-label">Estimated Days:</span>
+                <span class="detail-value">${app.estimated_days} days</span>
+              </div>
+            ` : ''}
+            <div class="detail-row">
+              <span class="detail-label">Applied Date:</span>
+              <span class="detail-value">${new Date(app.created_at).toLocaleDateString()}</span>
+            </div>
+          </div>
+
+          ${app.cover_letter ? `
+            <div class="cover-letter">
+              <strong style="display: block; margin-bottom: 10px; color: #333;">Cover Letter:</strong>
+              <p>${app.cover_letter}</p>
+            </div>
+          ` : ''}
+
+          <div class="worker-info">
+            <div style="display: flex; align-items: center; gap: 15px;">
+              <div class="worker-avatar">${(app.worker_name?.[0] || '?').toUpperCase()}</div>
+              <div>
+                <strong>${app.worker_name || 'Worker'}</strong>
+                <div class="worker-rating">⭐ ${app.worker_rating ? app.worker_rating.toFixed(1) : 'New'}</div>
+              </div>
+            </div>
+            <div id="msg-btn-${app.worker_id}"></div>
+          </div>
+
+          <div class="application-actions">
+            <button class="btn-action btn-view" onclick="viewTask(${app.task_id})">View Task</button>
+            ${canAccept ? `
+              <button class="btn-action btn-accept" onclick="acceptApplication(${app.id}, ${app.task_id})">Accept</button>
+            ` : ''}
+            ${canReject ? `
+              <button class="btn-action btn-reject" onclick="rejectApplication(${app.id})">Reject</button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function attachMessageButtons() {
+      if (!window.ClientChatActions) return;
+      document.querySelectorAll('.application-card').forEach(card => {
+        const workerId = card.dataset.workerId;
+        const taskId = card.dataset.taskId;
+        const container = document.getElementById(`msg-btn-${workerId}`);
+        if (!workerId || !container || container.hasChildNodes()) return;
+
+        const nameEl = card.querySelector('.worker-info strong');
+        const workerName = nameEl ? nameEl.textContent.trim() : 'Worker';
+
+        const btn = ClientChatActions.createButton({
+          recipientId: workerId,
+          taskId,
+          recipientName: workerName,
+          className: 'btn-action'
+        });
+
+        if (btn) {
+          btn.style.background = '#667eea';
+          btn.style.color = '#fff';
+          btn.style.minWidth = '90px';
+          container.appendChild(btn);
+        }
+      });
+    }
+
+    function viewTask(taskId) {
+      window.location.href = `detail.html?id=${taskId}`;
+    }
+
+    async function acceptApplication(appId, taskId) {
+      if (!confirm('Accept this worker? Task will be assigned.')) return;
+
+      try {
+        const endpoint = taskId 
+          ? `/client/tasks/${taskId}/applications/${appId}/accept`
+          : `/client/applications/${appId}/accept`;
+        const data = await api.post(endpoint);
+        if (data.success) {
+          alert('Worker accepted!');
+          loadApplications();
+        } else {
+          alert(data.message || 'Error');
+        }
+      } catch (err) {
+        console.error('Accept application error:', err);
+        alert('Network error');
+      }
+    }
+
+    async function rejectApplication(appId) {
+      if (!confirm('Reject this application?')) return;
+
+      try {
+        const data = await api.post(`/client/applications/${appId}/reject`);
+        if (data.success) {
+          alert('Application rejected');
+          loadApplications();
+        } else {
+          alert(data.message || 'Error');
+        }
+      } catch (err) {
+        console.error('Reject application error:', err);
+        alert('Network error');
+      }
+    }
+
+    window.loadApplications = loadApplications;
+    window.viewTask = viewTask;
+    window.acceptApplication = acceptApplication;
+    window.rejectApplication = rejectApplication;
+
+    // Load data
+    loadTasks();
+    loadApplications();
+  });
+  </script>
+</body>
+</html>
+

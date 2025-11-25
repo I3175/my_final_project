@@ -1,0 +1,312 @@
+<section class="worker-surface" data-view="dashboard">
+  <div class="worker-card" data-block="hero" style="background: linear-gradient(135deg, rgba(250, 204, 21, 0.15), rgba(249, 115, 22, 0.1)); border: 1px solid rgba(250, 204, 21, 0.3);">
+    <div class="worker-section-header" style="align-items:flex-start;">
+      <div>
+        <p style="margin:0;color:var(--worker-shell-muted);font-size:13px;text-transform:uppercase;letter-spacing:0.05em;">Bảng điều khiển cá nhân</p>
+        <h2 style="margin:8px 0 0;font-size:32px;font-weight:700;background:linear-gradient(135deg, #f59e0b, #d97706);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Xin chào, <span data-dashboard-name>Worker</span>! 👋</h2>
+        <p style="margin:12px 0 0;color:var(--worker-shell-muted);font-size:15px;line-height:1.6;">
+          Theo dõi đơn ứng tuyển, thu nhập và các task mới nhất tại đây.
+        </p>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        <button class="worker-btn ghost" data-view-link="tasks-available">🔍 Khám phá task</button>
+        <button class="worker-btn primary" data-view-link="tasks-my">📝 Đơn ứng tuyển</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="worker-grid cols-5" data-dashboard-stats>
+    <div class="worker-stat">
+      <div class="worker-stat-label">Tổng ứng tuyển</div>
+      <div class="worker-stat-value" data-stat="total">0</div>
+    </div>
+    <div class="worker-stat">
+      <div class="worker-stat-label">Đang chờ duyệt</div>
+      <div class="worker-stat-value" data-stat="pending">0</div>
+    </div>
+    <div class="worker-stat">
+      <div class="worker-stat-label">Được nhận</div>
+      <div class="worker-stat-value" data-stat="accepted">0</div>
+    </div>
+    <div class="worker-stat">
+      <div class="worker-stat-label">Bị từ chối</div>
+      <div class="worker-stat-value" data-stat="rejected">0</div>
+    </div>
+    <div class="worker-stat">
+      <div class="worker-stat-label">Thu nhập ước tính</div>
+      <div class="worker-stat-value" data-stat="earnings">$0</div>
+    </div>
+  </div>
+
+  <div class="worker-card">
+    <div class="worker-section-header">
+      <h3>Hành động nhanh</h3>
+      <button class="worker-btn ghost small" data-view-link="tasks-available">Xem thêm</button>
+    </div>
+    <div class="tm-actions" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:20px;">
+      <a class="tm-action-card" data-view-link="tasks-available" style="display:block;padding:22px;border-radius:22px;border:1px solid var(--worker-shell-border);background:linear-gradient(135deg, rgba(250,204,21,0.12), rgba(250,204,21,0.06));text-decoration:none;position:relative;overflow:hidden;">
+        <div style="font-size:32px;margin-bottom:8px;">🔎</div>
+        <strong style="display:block;font-size:16px;margin-bottom:6px;">Tìm task</strong>
+        <p style="margin:0;color:var(--worker-shell-muted);font-size:13px;line-height:1.5;">Lọc theo ngân sách & vị trí</p>
+      </a>
+      <a class="tm-action-card" data-view-link="tasks-my" style="display:block;padding:22px;border-radius:22px;border:1px solid var(--worker-shell-border);background:linear-gradient(135deg, rgba(34,197,94,0.12), rgba(34,197,94,0.06));text-decoration:none;position:relative;overflow:hidden;">
+        <div style="font-size:32px;margin-bottom:8px;">📄</div>
+        <strong style="display:block;font-size:16px;margin-bottom:6px;">Đơn ứng tuyển</strong>
+        <p style="margin:0;color:var(--worker-shell-muted);font-size:13px;line-height:1.5;">Kiểm tra trạng thái mới nhất</p>
+      </a>
+      <a class="tm-action-card" data-view-link="earnings-overview" style="display:block;padding:22px;border-radius:22px;border:1px solid var(--worker-shell-border);background:linear-gradient(135deg, rgba(14,165,233,0.12), rgba(14,165,233,0.06));text-decoration:none;position:relative;overflow:hidden;">
+        <div style="font-size:32px;margin-bottom:8px;">💰</div>
+        <strong style="display:block;font-size:16px;margin-bottom:6px;">Thu nhập</strong>
+        <p style="margin:0;color:var(--worker-shell-muted);font-size:13px;line-height:1.5;">Theo dõi dòng tiền</p>
+      </a>
+      <a class="tm-action-card" data-view-link="profile-view" style="display:block;padding:22px;border-radius:22px;border:1px solid var(--worker-shell-border);background:linear-gradient(135deg, rgba(249,115,22,0.12), rgba(249,115,22,0.06));text-decoration:none;position:relative;overflow:hidden;">
+        <div style="font-size:32px;margin-bottom:8px;">👤</div>
+        <strong style="display:block;font-size:16px;margin-bottom:6px;">Hồ sơ</strong>
+        <p style="margin:0;color:var(--worker-shell-muted);font-size:13px;line-height:1.5;">Cập nhật kỹ năng & bio</p>
+      </a>
+    </div>
+  </div>
+
+  <div class="worker-grid cols-3">
+    <div class="worker-card" data-recent-apps>
+      <div class="worker-section-header">
+        <div>
+          <h3>Ứng tuyển gần đây</h3>
+          <p style="margin:6px 0 0;color:var(--worker-shell-muted);font-size:13px;">Các đơn mới nhất trong 30 ngày</p>
+        </div>
+        <button class="worker-btn ghost small" data-view-link="tasks-my">Xem tất cả</button>
+      </div>
+      <div class="worker-list" data-app-list style="margin-top:18px;">
+        <div class="loading-state">
+          <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:20px;height:20px;animation:spin 0.9s linear infinite;"></div>
+          <span>Đang tải...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="worker-card" data-suggested-tasks>
+      <div class="worker-section-header">
+        <div>
+          <h3>Task đề xuất</h3>
+          <p style="margin:6px 0 0;color:var(--worker-shell-muted);font-size:13px;">Dành cho kỹ năng của bạn</p>
+        </div>
+        <button class="worker-btn ghost small" data-action="refresh-suggestions">Làm mới</button>
+      </div>
+      <div class="worker-list" data-task-list style="margin-top:18px;">
+        <div class="loading-state">
+          <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:20px;height:20px;animation:spin 0.9s linear infinite;"></div>
+          <span>Đang tải...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="worker-card" data-profile-summary>
+      <div class="worker-section-header">
+        <div>
+          <h3>Hồ sơ nhanh</h3>
+          <p style="margin:6px 0 0;color:var(--worker-shell-muted);font-size:13px;">Thông tin nổi bật với client</p>
+        </div>
+        <button class="worker-btn ghost small" data-view-link="profile-edit">Chỉnh sửa</button>
+      </div>
+      <div style="margin-top:18px;display:flex;gap:16px;align-items:center;">
+        <div class="worker-avatar" style="width:56px;height:56px;" data-profile-avatar>W</div>
+        <div>
+          <strong data-profile-name>Worker</strong>
+          <p style="margin:4px 0 0;color:var(--worker-shell-muted);" data-profile-role>Freelancer</p>
+          <p style="margin:4px 0 0;color:var(--worker-shell-muted);" data-profile-rating>⭐ 0.0 • 0 đánh giá</p>
+        </div>
+      </div>
+      <p style="margin:18px 0 0;color:var(--worker-shell-text);" data-profile-bio></p>
+      <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;" data-profile-skills></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  WorkerViews.register('dashboard', {
+    mount({ root, user }) {
+      if (!root) return;
+
+      const nameEl = root.querySelector('[data-dashboard-name]');
+      const statNodes = {
+        total: root.querySelector('[data-stat="total"]'),
+        pending: root.querySelector('[data-stat="pending"]'),
+        accepted: root.querySelector('[data-stat="accepted"]'),
+        rejected: root.querySelector('[data-stat="rejected"]'),
+        earnings: root.querySelector('[data-stat="earnings"]')
+      };
+      const appList = root.querySelector('[data-app-list]');
+      const taskList = root.querySelector('[data-task-list]');
+      const refreshSuggestionsBtn = root.querySelector('[data-action="refresh-suggestions"]');
+      const profileName = root.querySelector('[data-profile-name]');
+      const profileRole = root.querySelector('[data-profile-role]');
+      const profileRating = root.querySelector('[data-profile-rating]');
+      const profileBio = root.querySelector('[data-profile-bio]');
+      const profileSkills = root.querySelector('[data-profile-skills]');
+      const profileAvatar = root.querySelector('[data-profile-avatar]');
+
+      const displayName = user?.full_name || user?.email || 'Worker';
+      if (nameEl) nameEl.textContent = displayName.split(' ')[0];
+      if (profileName) profileName.textContent = displayName;
+      if (profileRole) profileRole.textContent = user?.title || 'Freelancer';
+      if (profileBio) profileBio.textContent = user?.bio || 'Hoàn thiện hồ sơ để nổi bật hơn trong mắt client.';
+      if (profileAvatar) profileAvatar.textContent = displayName?.[0]?.toUpperCase() || 'W';
+      if (profileRating) {
+        const rating = Number(user?.rating || 0).toFixed(1);
+        profileRating.textContent = `⭐ ${rating} • ${user?.total_reviews || 0} đánh giá`;
+      }
+      if (profileSkills) {
+        const skills = user?.skills || [];
+        profileSkills.innerHTML = skills.length
+          ? skills.map((skill) => `<span class="tag-chip">${skill}</span>`).join('')
+          : '<span style="color:var(--worker-shell-muted);font-size:13px;">Chưa cập nhật kỹ năng</span>';
+      }
+
+      async function loadStats() {
+        try {
+          const response = await api.get('/worker/applications/stats');
+          if (response.success && response.data) {
+            const stats = response.data;
+            statNodes.total.textContent = stats.total_applications ?? 0;
+            statNodes.pending.textContent = stats.pending ?? 0;
+            statNodes.accepted.textContent = stats.accepted ?? 0;
+            statNodes.rejected.textContent = stats.rejected ?? 0;
+            const earnings = Number(stats.total_estimated_value || 0);
+            statNodes.earnings.textContent = earnings
+              ? '$' + earnings.toLocaleString('en-US', { maximumFractionDigits: 0 })
+              : '$0';
+          }
+        } catch (error) {
+          console.error('Không thể tải thống kê worker', error);
+        }
+      }
+
+      async function loadRecentApplications() {
+        if (!appList) return;
+        appList.innerHTML = `
+          <div class="loading-state">
+            <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:18px;height:18px;animation:spin 0.9s linear infinite;"></div>
+            <span>Đang tải...</span>
+          </div>
+        `;
+        try {
+          const response = await api.get('/worker/applications?limit=5');
+          const applications = response.success ? response.data?.applications || [] : [];
+          if (!applications.length) {
+            appList.innerHTML = `
+              <div class="empty-state">
+                <p>Chưa có ứng tuyển nào. Bắt đầu bằng cách tìm task phù hợp!</p>
+                <button class="worker-btn primary" data-view-link="tasks-available">Tìm task</button>
+              </div>
+            `;
+            return;
+          }
+          appList.innerHTML = applications.map(renderApplicationItem).join('');
+        } catch (error) {
+          console.error('Không thể tải ứng tuyển gần đây', error);
+          appList.innerHTML = `<div class="empty-state">Không tải được dữ liệu</div>`;
+        }
+      }
+
+      function renderApplicationItem(app) {
+        const status = app.status?.toUpperCase() || 'PENDING';
+        return `
+          <article class="tm-card" style="box-shadow:0 4px 12px rgba(0,0,0,0.05);border-radius:20px;border:1px solid var(--worker-shell-border);padding:20px;background:var(--worker-shell-surface);transition:all 0.3s ease;">
+            <div class="worker-section-header" style="gap:8px;margin-bottom:12px;">
+              <div style="flex:1;">
+                <strong style="display:block;font-size:16px;margin-bottom:4px;">${app.task_title}</strong>
+                <p style="margin:0;color:var(--worker-shell-muted);font-size:13px;">${app.category_name || 'Không có danh mục'}</p>
+              </div>
+              <span class="worker-pill ${app.status === 'accepted' ? 'success' : 'info'}" style="flex-shrink:0;">${status}</span>
+            </div>
+            <div style="display:flex;gap:16px;flex-wrap:wrap;margin:12px 0;color:var(--worker-shell-muted);font-size:13px;padding:12px;background:rgba(250,204,21,0.05);border-radius:12px;">
+              <span style="display:flex;align-items:center;gap:4px;">💰 <strong style="color:var(--worker-shell-text);">$${app.proposed_price}</strong></span>
+              <span>📅 ${new Date(app.created_at).toLocaleDateString()}</span>
+              ${app.estimated_days ? `<span>⏱️ ${app.estimated_days} ngày</span>` : ''}
+            </div>
+            <button class="worker-btn ghost small" data-view-link="tasks-detail" data-param-id="${app.task_id}" style="margin-top:8px;">Xem task →</button>
+          </article>
+        `;
+      }
+
+      async function loadSuggestedTasks(force = false) {
+        if (!taskList) return;
+        taskList.innerHTML = `
+          <div class="loading-state">
+            <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:18px;height:18px;animation:spin 0.9s linear infinite;"></div>
+            <span>Đang tải task...</span>
+          </div>
+        `;
+
+        const params = new URLSearchParams({ limit: 3 });
+        if (force) params.set('seed', Date.now());
+
+        try {
+          const response = await api.get(`/worker/tasks?${params.toString()}`);
+          
+          // Debug: log response structure
+          console.log('Suggested Tasks API Response:', response);
+          console.log('Response data:', response.data);
+          console.log('Tasks array:', response.data?.tasks);
+          
+          const tasks = response.success ? (response.data?.tasks || []) : [];
+          const filtered = tasks.filter((task) => !task.user_application);
+          
+          console.log('Filtered tasks count:', filtered.length);
+
+          if (!filtered.length) {
+            taskList.innerHTML = `
+              <div class="empty-state">
+                <p>Kết quả đang trống. Thử cập nhật kỹ năng hoặc làm mới.</p>
+                <button class="worker-btn ghost small" data-view-link="profile-skills">Cập nhật kỹ năng</button>
+              </div>
+            `;
+            return;
+          }
+
+          taskList.innerHTML = filtered.map(renderSuggestedTask).join('');
+        } catch (error) {
+          console.error('Không thể tải task đề xuất', error);
+          taskList.innerHTML = `<div class="empty-state">Không tải được task</div>`;
+        }
+      }
+
+      function renderSuggestedTask(task) {
+        return `
+          <article class="tm-card" style="box-shadow:0 4px 12px rgba(0,0,0,0.05);border-radius:20px;border:1px solid var(--worker-shell-border);padding:20px;background:var(--worker-shell-surface);transition:all 0.3s ease;">
+            <div class="worker-section-header" style="gap:8px;margin-bottom:12px;">
+              <div style="flex:1;">
+                <strong style="display:block;font-size:16px;margin-bottom:4px;">${task.title}</strong>
+                <p style="margin:0;color:var(--worker-shell-muted);font-size:13px;">${task.category_name || 'Không danh mục'}</p>
+              </div>
+              <span class="worker-pill info" style="flex-shrink:0;background:rgba(14,165,233,0.15);color:#0369a1;padding:6px 12px;font-weight:600;">💰 $${task.budget}</span>
+            </div>
+            <p style="margin:12px 0;color:var(--worker-shell-muted);font-size:14px;line-height:1.6;">
+              ${task.description ? task.description.substring(0, 120) + (task.description.length > 120 ? '...' : '') : 'Client không cung cấp mô tả chi tiết.'}
+            </p>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;color:var(--worker-shell-muted);font-size:12px;padding:10px;background:rgba(250,204,21,0.05);border-radius:10px;margin:12px 0;">
+              ${task.location ? `<span>📍 ${task.location}</span>` : ''}
+              ${task.deadline ? `<span>📅 ${new Date(task.deadline).toLocaleDateString()}</span>` : ''}
+            </div>
+            <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="worker-btn primary small" data-view-link="tasks-detail" data-param-id="${task.id}">Xem chi tiết →</button>
+              <button class="worker-btn ghost small" data-view-link="tasks-available" data-param-highlight="${task.id}">Xem bảng task</button>
+            </div>
+          </article>
+        `;
+      }
+
+      const handleRefresh = () => loadSuggestedTasks(true);
+      refreshSuggestionsBtn?.addEventListener('click', handleRefresh);
+
+      loadStats();
+      loadRecentApplications();
+      loadSuggestedTasks();
+
+      return () => {
+        refreshSuggestionsBtn?.removeEventListener('click', handleRefresh);
+      };
+    }
+  });
+</script>
+

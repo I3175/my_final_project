@@ -1,0 +1,37 @@
+{"timestamp":"2025-11-17T07:31:34.065Z","level":"info","message":"Server is running on port 3000"}
+{"timestamp":"2025-11-17T07:33:46.116Z","level":"info","message":"Server is running on port 3000"}
+{"timestamp":"2025-11-17T09:31:09.508Z","level":"error","message":"Invalid email or password","statusCode":500,"stack":"Error: Invalid email or password\n    at AuthService.login (D:\\task\\taskmaster\\src\\services\\authService.js:74:13)\n    at async login (D:\\task\\taskmaster\\src\\controllers\\authController.js:85:20)","path":"/api/auth/login","method":"POST"}
+{"timestamp":"2025-11-17T09:35:33.385Z","level":"info","message":"Login successful"}
+{"timestamp":"2025-11-17T09:35:38.746Z","level":"info","message":"Login successful"}
+{"timestamp":"2025-11-17T09:36:13.613Z","level":"info","message":"Login successful"}
+{"timestamp":"2025-11-17T09:37:11.605Z","level":"error","message":"user is not defined","statusCode":500,"stack":"ReferenceError: user is not defined\n    at login (D:\\task\\taskmaster\\src\\controllers\\authController.js:88:15)","path":"/api/auth/login","method":"POST"}
+{"timestamp":"2025-11-17T09:37:31.450Z","level":"error","message":"user is not defined","statusCode":500,"stack":"ReferenceError: user is not defined\n    at login (D:\\task\\taskmaster\\src\\controllers\\authController.js:88:15)","path":"/api/auth/login","method":"POST"}
+{"timestamp":"2025-11-17T09:37:40.950Z","level":"error","message":"user is not defined","statusCode":500,"stack":"ReferenceError: user is not defined\n    at login (D:\\task\\taskmaster\\src\\controllers\\authController.js:88:15)","path":"/api/auth/login","method":"POST"}
+{"timestamp":"2025-11-17T09:39:01.653Z","level":"error","message":"Invalid email or password","statusCode":500,"stack":"Error: Invalid email or password\n    at AuthService.login (D:\\task\\taskmaster\\src\\services\\authService.js:74:13)\n    at async login (D:\\task\\taskmaster\\src\\controllers\\authController.js:86:20)","path":"/api/auth/login","method":"POST"}
+{"timestamp":"2025-11-17T09:39:18.284Z","level":"info","message":"User logged in: client1@test.com","email":"client1@test.com"}
+{"timestamp":"2025-11-17T09:39:19.535Z","level":"info","message":"Authentication successful","userId":2,"email":"client1@test.com","type":"client"}
+{"timestamp":"2025-11-17T09:39:44.810Z","level":"info","message":"Authentication successful","userId":2,"email":"client1@test.com","type":"client"}
+{"timestamp":"2025-11-17T09:39:44.812Z","level":"info","message":"Authentication successful","userId":2,"email":"client1@test.com","type":"client"}
+{"timestamp":"2025-11-17T09:41:26.868Z","level":"info","message":"User logged in: duyanh@demo.com","email":"duyanh@demo.com"}
+{"timestamp":"2025-11-17T09:42:29.204Z","level":"info","message":"User logged in: duyanh@demo.com","email":"duyanh@demo.com"}
+{"timestamp":"2025-11-17T09:43:18.488Z","level":"info","message":"User logged in: client1@test.com","email":"client1@test.com"}
+{"timestamp":"2025-11-17T09:43:19.785Z","level":"info","message":"Authentication successful","userId":2,"email":"client1@test.com","type":"client"}
+{"timestamp":"2025-11-17T09:44:21.540Z","level":"info","message":"Authentication successful","userId":2,"email":"client1@test.com","type":"client"}
+{"timestamp":"2025-11-17T09:44:21.546Z","level":"info","message":"Authentication successful","userId":2,"email":"client1@test.com","type":"client"}
+{"timestamp":"2025-11-17T09:44:45.377Z","level":"info","message":"Authentication successful","userId":2,"email":"client1@test.com","type":"client"}
+{"timestamp":"2025-11-17T09:47:09.153Z","level":"info","message":"\n      userId: result.user.id,\n      email: result.user.email,\n      type: result.user.type\n      "}
+{"timestamp":"2025-11-17T09:48:10.138Z","level":"error","message":"user is not defined","statusCode":500,"stack":"ReferenceError: user is not defined\n    at login (D:\\task\\taskmaster\\src\\controllers\\authController.js:89:15)","path":"/api/auth/login","method":"POST"}
+{"timestamp":"2025-11-17T09:48:16.380Z","level":"error","message":"user is not defined","statusCode":500,"stack":"ReferenceError: user is not defined\n    at login (D:\\task\\taskmaster\\src\\controllers\\authController.js:89:15)","path":"/api/auth/login","method":"POST"}
+{"timestamp":"2025-11-17T09:48:50.571Z","level":"error","message":"user is not defined","statusCode":500,"stack":"ReferenceError: user is not defined\n    at login (D:\\task\\taskmaster\\src\\controllers\\authController.js:89:15)","path":"/api/auth/login","method":"POST"}
+{"timestamp":"2025-11-17T09:49:13.847Z","level":"error","message":"user is not defined","statusCode":500,"stack":"ReferenceError: user is not defined\n    at login (D:\\task\\taskmaster\\src\\controllers\\authController.js:89:15)","path":"/api/auth/login","method":"POST"}
+{"timestamp":"2025-11-17T09:52:28.987Z","level":"info","message":"User logged in: client1@test.com","email":"client1@test.com"}
+{"timestamp":"2025-11-17T09:55:01.049Z","level":"info","message":"User logged in: client1@test.com, role:undefined","email":"client1@test.com"}
+{"timestamp":"2025-11-17T09:56:19.682Z","level":"info","message":"User logged in: client1@test.com, role:client","email":"client1@test.com","type":"client"}
+{"timestamp":"2025-11-17T09:57:30.207Z","level":"error","message":"Invalid email or password","statusCode":500,"stack":"Error: Invalid email or password\n    at AuthService.login (D:\\task\\taskmaster\\src\\services\\authService.js:74:13)\n    at async login (D:\\task\\taskmaster\\src\\controllers\\authController.js:86:20)","path":"/api/auth/login","method":"POST"}
+{"timestamp":"2025-11-17T09:57:36.010Z","level":"info","message":"User logged in: client1@test.com, role:client"}
+{"timestamp":"2025-11-17T09:59:28.616Z","level":"error","message":"Authentication failed","error":"No token provided"}
+{"timestamp":"2025-11-17T09:59:39.341Z","level":"error","message":"Authentication failed","error":"No token provided"}
+{"timestamp":"2025-11-17T10:01:49.435Z","level":"info","message":"User logged in: duyanh@demo.com, role:worker"}
+{"timestamp":"2025-11-17T10:04:19.997Z","level":"info","message":"User logged in: duyanh@demo.com, role:worker"}
+{"timestamp":"2025-11-17T10:09:49.685Z","level":"info","message":"User logged in: duyanh@demo.com, role:worker"}
+{"timestamp":"2025-11-17T10:13:25.931Z","level":"info","message":"User logged in: duyanh2@demo.com, role:client"}

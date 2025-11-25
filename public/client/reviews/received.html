@@ -1,0 +1,194 @@
+<section class="view-surface" data-view="reviews-received">
+  <div class="tm-section-header">
+    <div>
+      <p style="margin:0;color:var(--client-muted);">Feedback từ worker</p>
+      <h2 style="margin:6px 0;">Đánh giá đã nhận</h2>
+    </div>
+    <div class="tm-actions">
+      <button class="tm-btn ghost" data-view-link="reviews-give">Gửi đánh giá</button>
+    </div>
+  </div>
+
+  <div class="tm-grid cols-3">
+    <div class="tm-stat">
+      <div class="tm-stat-label">Điểm trung bình</div>
+      <div class="tm-stat-value" data-review-summary="average">0.0</div>
+    </div>
+    <div class="tm-stat">
+      <div class="tm-stat-label">Tổng đánh giá</div>
+      <div class="tm-stat-value" data-review-summary="total">0</div>
+    </div>
+    <div class="tm-stat">
+      <div class="tm-stat-label">Đánh giá 5 sao</div>
+      <div class="tm-stat-value" data-review-summary="five">0</div>
+    </div>
+  </div>
+
+  <div class="tm-card">
+    <div class="tm-form-row" style="gap:12px;flex-wrap:wrap;">
+      <div class="tm-input" style="flex:1;min-width:220px;">
+        <label for="reviewsSearch">Tìm kiếm</label>
+        <input type="text" id="reviewsSearch" placeholder="Tìm theo worker, task hoặc nội dung..." />
+      </div>
+      <div class="tm-input" style="max-width:200px;">
+        <label for="reviewsRating">Rating</label>
+        <select id="reviewsRating">
+          <option value="">Tất cả</option>
+          <option value="5">5 sao</option>
+          <option value="4">4 sao</option>
+          <option value="3">3 sao</option>
+          <option value="2">2 sao</option>
+          <option value="1">1 sao</option>
+        </select>
+      </div>
+      <button class="tm-btn ghost" data-action="reset-reviews">Xoá lọc</button>
+    </div>
+  </div>
+
+  <div class="tm-card" data-reviews-list>
+    <div class="empty-state">Đang tải đánh giá...</div>
+  </div>
+</section>
+
+<script>
+  ClientViews.register('reviews-received', {
+    mount({ root }) {
+      if (!root) return;
+
+      const reviewsContainer = root.querySelector('[data-reviews-list]');
+      const ratingSelect = root.querySelector('#reviewsRating');
+      const searchInput = root.querySelector('#reviewsSearch');
+      const summaryFields = {
+        average: root.querySelector('[data-review-summary="average"]'),
+        total: root.querySelector('[data-review-summary="total"]'),
+        five: root.querySelector('[data-review-summary="five"]')
+      };
+
+      const state = {
+        reviews: [],
+        filtered: [],
+        rating: '',
+        search: '',
+        summary: {
+          average_rating: 0,
+          total_reviews: 0,
+          distribution: { 5: 0 }
+        }
+      };
+
+      async function loadReviews() {
+        if (!reviewsContainer) return;
+        reviewsContainer.innerHTML = '<div class="empty-state">Đang tải đánh giá...</div>';
+        try {
+          const query = state.rating ? `?rating=${state.rating}` : '';
+          const response = await api.get(`/client/reviews${query}`);
+          if (!response.success) {
+            throw new Error('API error');
+          }
+          state.reviews = response.data?.reviews || [];
+          state.summary = response.data?.summary || state.summary;
+          state.filtered = [...state.reviews];
+          renderSummary();
+          applyFilters();
+        } catch (error) {
+          console.error('Failed to load reviews', error);
+          reviewsContainer.innerHTML = '<div class="empty-state">Không thể tải đánh giá</div>';
+        }
+      }
+
+      function renderSummary() {
+        summaryFields.average.textContent = (state.summary.average_rating || 0).toFixed(1);
+        summaryFields.total.textContent = state.summary.total_reviews || 0;
+        summaryFields.five.textContent = state.summary.distribution?.[5] || 0;
+      }
+
+      function applyFilters() {
+        const term = state.search.trim().toLowerCase();
+        state.filtered = state.reviews.filter((review) => {
+          const haystack = `${review.reviewer_name || ''} ${review.task_title || ''} ${review.comment || ''}`.toLowerCase();
+          const matchesSearch = term ? haystack.includes(term) : true;
+          return matchesSearch;
+        });
+        renderReviews();
+      }
+
+      function renderReviews() {
+        if (!reviewsContainer) return;
+        if (!state.filtered.length) {
+          reviewsContainer.innerHTML = '<div class="empty-state">Chưa có đánh giá nào phù hợp.</div>';
+          return;
+        }
+
+        reviewsContainer.innerHTML = state.filtered
+          .map((review) => {
+            const initials = (review.reviewer_name || 'W')
+              .split(' ')
+              .map((part) => part.charAt(0))
+              .join('')
+              .substring(0, 2)
+              .toUpperCase();
+            const tags = (review.tags || [])
+              .map((tag) => `<span class="tm-pill info">${tag}</span>`)
+              .join('');
+
+            return `
+              <article class="tm-card" style="margin-bottom:16px;border:1px solid var(--client-border);box-shadow:none;">
+                <div class="tm-section-header" style="align-items:flex-start;">
+                  <div style="display:flex;gap:12px;align-items:center;">
+                    <div class="client-avatar" style="width:46px;height:46px;font-size:16px;">${initials}</div>
+                    <div>
+                      <strong>${review.reviewer_name || 'Worker'}</strong>
+                      <div style="color:var(--client-muted);font-size:13px;">Task: ${review.task_title || 'N/A'}</div>
+                    </div>
+                  </div>
+                  <span class="tm-pill success">${review.rating} ★</span>
+                </div>
+                <p style="margin-top:12px;color:var(--client-muted);white-space:pre-wrap;">
+                  ${review.comment || '<em>Worker chưa để lại lời nhắn.</em>'}
+                </p>
+                ${tags ? `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">${tags}</div>` : ''}
+                <div style="margin-top:12px;font-size:13px;color:var(--client-muted);display:flex;justify-content:space-between;">
+                  <span>${review.created_at ? utils.timeAgo(review.created_at) : ''}</span>
+                  <span>${review.is_public ? 'Công khai' : 'Riêng tư'}</span>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      const debouncedSearch = utils.debounce((event) => {
+        state.search = event.target.value;
+        applyFilters();
+      }, 250);
+
+      function handleAction(event) {
+        const trigger = event.target.closest('[data-action]');
+        if (!trigger) return;
+        if (trigger.dataset.action === 'reset-reviews') {
+          state.rating = '';
+          state.search = '';
+          ratingSelect.value = '';
+          searchInput.value = '';
+          loadReviews();
+        }
+      }
+
+      ratingSelect?.addEventListener('change', (event) => {
+        state.rating = event.target.value;
+        loadReviews();
+      });
+      searchInput?.addEventListener('input', debouncedSearch);
+      root.addEventListener('click', handleAction);
+
+      loadReviews();
+
+      return () => {
+        ratingSelect?.removeEventListener('change', loadReviews);
+        searchInput?.removeEventListener('input', debouncedSearch);
+        root.removeEventListener('click', handleAction);
+      };
+    }
+  });
+</script>
+

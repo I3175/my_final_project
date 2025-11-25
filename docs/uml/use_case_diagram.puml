@@ -1,0 +1,85 @@
+@startuml Use Case Diagram - TaskMaster System
+
+!define RECTANGLE class
+
+left to right direction
+
+actor Client
+actor Worker
+actor Admin
+actor "Payment Gateway\n(VNPay)" as PaymentGateway
+
+rectangle "TaskMaster System" {
+  
+  ' Client Use Cases
+  Client --> (Đăng ký/Đăng nhập)
+  Client --> (Quản lý Profile)
+  Client --> (Tạo Task)
+  Client --> (Xem danh sách Task)
+  Client --> (Cập nhật Task)
+  Client --> (Xóa Task)
+  Client --> (Xem chi tiết Task)
+  Client --> (Xem Applications)
+  Client --> (Chấp nhận Application)
+  Client --> (Từ chối Application)
+  Client --> (Tìm kiếm Worker)
+  Client --> (Xem Profile Worker)
+  Client --> (Thanh toán Task)
+  Client --> (Xác nhận thanh toán offline)
+  Client --> (Xem lịch sử thanh toán)
+  Client --> (Đánh giá Worker)
+  Client --> (Xem thông báo)
+  Client --> (Chat với Worker)
+  Client --> (Xem thống kê Task)
+  
+  ' Worker Use Cases
+  Worker --> (Đăng ký/Đăng nhập)
+  Worker --> (Quản lý Profile)
+  Worker --> (Quản lý Skills)
+  Worker --> (Duyệt Task)
+  Worker --> (Tìm kiếm Task)
+  Worker --> (Lọc Task)
+  Worker --> (Xem chi tiết Task)
+  Worker --> (Ứng tuyển Task)
+  Worker --> (Rút đơn ứng tuyển)
+  Worker --> (Xem lịch sử ứng tuyển)
+  Worker --> (Nhận Task trực tiếp)
+  Worker --> (Bắt đầu Task)
+  Worker --> (Cập nhật tiến độ Task)
+  Worker --> (Xác nhận hoàn thành)
+  Worker --> (Xem Task của mình)
+  Worker --> (Quản lý ví)
+  Worker --> (Nạp tiền vào ví)
+  Worker --> (Thanh toán phí duy trì)
+  Worker --> (Xem thu nhập)
+  Worker --> (Xem lịch sử giao dịch)
+  Worker --> (Đánh giá Client)
+  Worker --> (Xem thông báo)
+  Worker --> (Chat với Client)
+  Worker --> (Xem thống kê ứng tuyển)
+  
+  ' Admin Use Cases
+  Admin --> (Đăng nhập)
+  Admin --> (Xem thống kê tổng quan)
+  Admin --> (Xem thống kê thanh toán)
+  Admin --> (Quản lý Users)
+  Admin --> (Quản lý Tasks)
+  Admin --> (Quản lý Categories)
+  Admin --> (Quản lý Payments)
+  Admin --> (Quản lý Transactions)
+  Admin --> (Quản lý Reviews)
+  Admin --> (Gửi thông báo hệ thống)
+  
+  ' Relationships
+  (Thanh toán Task) ..> (Payment Gateway) : <<include>>
+  (Nạp tiền vào ví) ..> (Payment Gateway) : <<include>>
+  (Chat với Worker) <--> (Chat với Client) : <<extend>>
+  
+  ' Include relationships
+  (Tạo Task) ..> (Xem danh sách Task) : <<include>>
+  (Ứng tuyển Task) ..> (Xem chi tiết Task) : <<include>>
+  (Chấp nhận Application) ..> (Xem Applications) : <<include>>
+}
+
+@enduml
+

@@ -1,0 +1,101 @@
+<section class="view-surface" data-view="realtime">
+  <div style="background:white;border-radius:12px;padding:24px;box-shadow:0 2px 10px rgba(0,0,0,0.1);">
+    <h3 style="margin:0 0 24px;color:#333;">Realtime Monitor</h3>
+    <p style="color:#666;margin-bottom:24px;">Monitor real-time user activity and system status</p>
+    
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px;">
+      <div style="background:#f5f7fa;padding:20px;border-radius:8px;text-align:center;">
+        <div style="font-size:32px;font-weight:bold;color:#667eea;" id="onlineUsersCount">0</div>
+        <div style="font-size:12px;color:#666;margin-top:4px;">Users Online</div>
+      </div>
+      <div style="background:#f5f7fa;padding:20px;border-radius:8px;text-align:center;">
+        <div style="font-size:32px;font-weight:bold;color:#667eea;" id="onlineClientsCount">0</div>
+        <div style="font-size:12px;color:#666;margin-top:4px;">Clients Online</div>
+      </div>
+      <div style="background:#f5f7fa;padding:20px;border-radius:8px;text-align:center;">
+        <div style="font-size:32px;font-weight:bold;color:#667eea;" id="onlineWorkersCount">0</div>
+        <div style="font-size:12px;color:#666;margin-top:4px;">Workers Online</div>
+      </div>
+    </div>
+
+    <div id="onlineUsersPanel" style="background:#f5f7fa;padding:20px;border-radius:8px;">
+      <div style="text-align:center;padding:40px;color:#666;">Loading online users...</div>
+    </div>
+  </div>
+</section>
+
+<script>
+  (() => {
+    const API_URL = window.API_BASE_URL || 'http://localhost:3000/api';
+    const token = window.Auth?.getToken() || localStorage.getItem('token');
+
+    async function loadOnlineUsers() {
+      const panel = document.getElementById('onlineUsersPanel');
+      if (!panel) return;
+
+      try {
+        const response = await fetch(`${API_URL}/admin/users/online`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+
+        if (data.success && data.data?.users) {
+          const users = data.data.users;
+          const clients = users.filter(u => u.type === 'client').length;
+          const workers = users.filter(u => u.type === 'worker').length;
+          
+          document.getElementById('onlineUsersCount').textContent = users.length;
+          document.getElementById('onlineClientsCount').textContent = clients;
+          document.getElementById('onlineWorkersCount').textContent = workers;
+
+          if (users.length > 0) {
+            panel.innerHTML = `
+              <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                  <tr style="background:white;">
+                    <th style="padding:12px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;">User</th>
+                    <th style="padding:12px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;">Type</th>
+                    <th style="padding:12px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${users.map(u => `
+                    <tr>
+                      <td style="padding:12px;border-bottom:1px solid #e1e8ed;">
+                        <strong>${u.full_name || u.email}</strong><br/>
+                        <small style="color:#666;">${u.email}</small>
+                      </td>
+                      <td style="padding:12px;border-bottom:1px solid #e1e8ed;">
+                        <span style="padding:4px 12px;border-radius:12px;font-size:11px;font-weight:600;background:#e3f2fd;color:#1976d2;">${u.type.toUpperCase()}</span>
+                      </td>
+                      <td style="padding:12px;border-bottom:1px solid #e1e8ed;">
+                        <span style="padding:4px 12px;border-radius:12px;font-size:11px;font-weight:600;background:#e8f5e9;color:#388e3c;">Online</span>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            `;
+          } else {
+            panel.innerHTML = '<p style="text-align:center;color:#666;">No users online</p>';
+          }
+        }
+      } catch (error) {
+        panel.innerHTML = '<p style="text-align:center;color:#dc2626;">Error loading online users</p>';
+      }
+    }
+
+    if (typeof AdminViews !== 'undefined') {
+      AdminViews.register('realtime', {
+        async mount({ root, app, user }) {
+          loadOnlineUsers();
+          const interval = setInterval(loadOnlineUsers, 30000);
+          return () => clearInterval(interval);
+        }
+      });
+    } else {
+      loadOnlineUsers();
+    }
+  })();
+</script>
+

@@ -1,0 +1,674 @@
+<section class="view-surface" data-view="payments-checkout">
+  <div class="tm-section-header">
+    <div>
+      <p style="margin:0;color:var(--client-muted);">Ghi nhận thanh toán</p>
+      <h2 style="margin:6px 0;" data-checkout-title>Thanh toán trực tiếp cho task</h2>
+    </div>
+    <button class="tm-btn ghost" data-view-link="payments-history">Xem lịch sử</button>
+  </div>
+
+  <div class="tm-grid cols-2">
+    <!-- App Payment Mode (VNPay Gateway) -->
+    <div class="tm-card" data-app-payment-mode style="display:none;">
+      <h3>Thanh toán qua VNPay</h3>
+      
+      <!-- Task Info -->
+      <div data-task-info style="display:none;padding:16px;background:#f8f9fa;border-radius:8px;margin-bottom:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="color:var(--client-muted);font-size:0.9em;">Task:</span>
+          <strong data-task-id style="color:var(--client-primary);">#0</strong>
+        </div>
+        <div style="margin-bottom:8px;">
+          <p style="margin:0;font-size:0.9em;color:var(--client-muted);">Tiêu đề:</p>
+          <p style="margin:4px 0 0;font-weight:500;" data-task-title>Chưa có tiêu đề</p>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="color:var(--client-muted);font-size:0.9em;">Số tiền:</span>
+          <strong style="color:#22c55e;font-size:1.1em;" data-task-amount>0đ</strong>
+        </div>
+      </div>
+
+      <!-- Payment Button -->
+      <div style="text-align:center;padding:20px;background:#f8f9fa;border-radius:8px;margin-bottom:20px;">
+        <div data-payment-loading class="loading-state">
+          <div class="spinner" style="border:3px solid rgba(15,23,42,0.1); border-top-color: var(--client-primary); border-radius:50%; width:32px; height:32px; animation: spin 0.9s linear infinite;margin:0 auto;"></div>
+          <span>Đang tạo link thanh toán...</span>
+        </div>
+        <div data-payment-button style="display:none;">
+          <p style="margin:0 0 16px;color:var(--client-muted);font-size:0.95em;">
+            Nhấn nút bên dưới để chuyển đến trang thanh toán VNPay và chọn phương thức thanh toán
+          </p>
+          <a href="#" data-deeplink-url target="_blank" class="tm-btn primary" style="display:inline-block;padding:12px 32px;font-size:1.05em;font-weight:600;">
+            <span style="margin-right:8px;">💳</span>
+            Thanh toán qua VNPay
+          </a>
+          <p style="margin:12px 0 0;color:var(--client-muted);font-size:0.85em;">
+            Hỗ trợ: QR Code, Thẻ ATM, Thẻ tín dụng, Ví điện tử
+          </p>
+        </div>
+      </div>
+
+      <!-- Payment Status Indicator -->
+      <div data-payment-status style="margin-bottom:20px;padding:12px;border-radius:8px;display:none;">
+        <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
+          <div class="spinner" style="border:2px solid rgba(15,23,42,0.1); border-top-color: currentColor; border-radius:50%; width:16px; height:16px; animation: spin 0.9s linear infinite;display:none;" data-status-spinner></div>
+          <span data-status-text style="font-size:0.9em;font-weight:500;"></span>
+        </div>
+      </div>
+
+      <!-- Info Box -->
+      <div style="padding:12px;background:#fff3cd;border-radius:6px;margin-bottom:20px;">
+        <p style="margin:0;font-size:0.9em;color:#856404;">
+          <strong>Lưu ý:</strong> Sau khi thanh toán thành công, bạn sẽ được chuyển về trang này tự động. Hệ thống sẽ tự động cập nhật trạng thái thanh toán.
+        </p>
+      </div>
+
+      <!-- Expires Info -->
+      <div style="text-align:center;">
+        <p style="margin:0;color:var(--client-muted);font-size:0.85em;" data-expires-info></p>
+        <div class="message" data-feedback style="display:none;margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <!-- Direct Payment Mode (Form) -->
+    <div class="tm-card" data-direct-payment-mode>
+      <h3>Thông tin thanh toán</h3>
+      <form id="directPaymentForm" class="tm-form">
+        <div class="tm-input">
+          <label for="checkout-task-id">Mã task <span class="required">*</span></label>
+          <input type="number" id="checkout-task-id" placeholder="VD: 102" required />
+        </div>
+        <div class="tm-input">
+          <label for="checkout-amount">Số tiền client đã thanh toán <span class="required">*</span></label>
+          <input type="number" id="checkout-amount" min="1000" placeholder="Đơn vị: VND" required />
+        </div>
+        <div class="tm-form-row">
+          <div class="tm-input">
+            <label for="checkout-method">Phương thức</label>
+            <select id="checkout-method">
+              <option value="cash">Tiền mặt</option>
+              <option value="bank_transfer">Chuyển khoản</option>
+              <option value="momo">MoMo</option>
+              <option value="zalopay">ZaloPay</option>
+            </select>
+          </div>
+          <div class="tm-input">
+            <label for="checkout-reference">Mã tham chiếu</label>
+            <input type="text" id="checkout-reference" placeholder="VD: TRANS123" />
+          </div>
+        </div>
+        <div class="tm-input">
+          <label for="checkout-note">Ghi chú</label>
+          <textarea id="checkout-note" rows="3" placeholder="Ghi chú thêm nếu chia thành nhiều đợt..."></textarea>
+        </div>
+        <button class="tm-btn primary" type="submit" data-submit>Ghi nhận thanh toán</button>
+        <div class="message" data-feedback style="display:none;margin-top:12px;"></div>
+      </form>
+    </div>
+
+    <div class="tm-card">
+      <h3>Task chờ xác nhận</h3>
+      <div class="tm-grid cols-2" style="margin-bottom:16px;">
+        <div class="tm-stat">
+          <div class="tm-stat-label">Task chờ</div>
+          <div class="tm-stat-value" data-checkout-stat="pending">0</div>
+        </div>
+        <div class="tm-stat">
+          <div class="tm-stat-label">Phí nền tảng dự kiến</div>
+          <div class="tm-stat-value" data-checkout-stat="fee">0đ</div>
+        </div>
+      </div>
+      <div data-pending-table class="tm-table-wrapper">
+        <div class="loading-state">
+          <div class="spinner" style="border:3px solid rgba(15,23,42,0.1); border-top-color: var(--client-primary); border-radius:50%; width:22px; height:22px; animation: spin 0.9s linear infinite;"></div>
+          <span>Đang tải task chờ thanh toán...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  ClientViews.register('payments-checkout', {
+    mount({ root, params = {} }) {
+      if (!root) return;
+      const form = root.querySelector('#directPaymentForm');
+      const pendingTable = root.querySelector('[data-pending-table]');
+      const feedback = root.querySelector('[data-feedback]');
+      const submitBtn = root.querySelector('[data-submit]');
+      const stats = {
+        pending: root.querySelector('[data-checkout-stat="pending"]'),
+        fee: root.querySelector('[data-checkout-stat="fee"]')
+      };
+
+      // Check if this is app payment mode (has taskId in params from VNPay return)
+      const taskId = params?.taskId ? parseInt(params.taskId) : null;
+      
+      // Handle VNPay return URL params
+      const paymentStatus = params?.status || null;
+      const paymentMessage = params?.message ? decodeURIComponent(params.message) : null;
+      
+      const appPaymentMode = root.querySelector('[data-app-payment-mode]');
+      const directPaymentMode = root.querySelector('[data-direct-payment-mode]');
+      const titleEl = root.querySelector('[data-checkout-title]');
+      
+      let paymentCheckInterval = null;
+      let currentTaskId = taskId; // Track which task's QR is being displayed
+      
+      // If VNPay returned with status, show appropriate message and app payment mode
+      if (taskId && paymentStatus) {
+        // Show app payment mode to display the message
+        appPaymentMode.style.display = 'block';
+        directPaymentMode.style.display = 'none';
+        titleEl.textContent = 'Thanh toán qua ứng dụng';
+        
+        // Show message from URL params or default message
+        const message = paymentMessage || 
+          (paymentStatus === 'completed' 
+            ? '🎉 Thanh toán thành công! Task đã được đăng lên.' 
+            : '❌ Thanh toán thất bại. Vui lòng thử lại.');
+        
+        if (paymentStatus === 'completed') {
+          showFeedback(message, 'success');
+          updatePaymentStatus('success', message);
+          
+          // Load task info to show in the UI
+          loadAppPayment();
+          
+          setTimeout(() => {
+            app.navigate('tasks-list');
+          }, 3000);
+        } else if (paymentStatus === 'failed') {
+          showFeedback(message, 'error');
+          updatePaymentStatus('error', message);
+          
+          // Load task info to show in the UI
+          loadAppPayment();
+        }
+      } else {
+        // Normal mode: hide app payment mode, show direct payment form
+        appPaymentMode.style.display = 'none';
+        directPaymentMode.style.display = 'block';
+        titleEl.textContent = 'Thanh toán trực tiếp cho task';
+      }
+
+      // Listen for real-time payment updates
+      const handlePaymentUpdate = (event) => {
+        const { paymentId, taskId: updatedTaskId, status } = event.detail || {};
+        
+        // If this is the current task being viewed, reload payment info
+        if (updatedTaskId && (updatedTaskId === currentTaskId || updatedTaskId === taskId)) {
+          console.log('Payment updated via socket:', event.detail);
+          
+          if (status === 'completed') {
+            // Stop polling
+            if (paymentCheckInterval) {
+              clearInterval(paymentCheckInterval);
+              paymentCheckInterval = null;
+            }
+            
+            // Update UI
+            updatePaymentStatus('success', '🎉 Thanh toán thành công! Task đã được đăng lên.');
+            showFeedback('Thanh toán thành công! Task đã được đăng lên.', 'success');
+            
+            // Reload pending table
+            loadPending();
+            
+            // Reload app payment if showing
+            if (currentTaskId === updatedTaskId) {
+              loadAppPayment();
+            }
+            
+            // Redirect after delay
+            setTimeout(() => {
+              app.navigate('tasks-list');
+            }, 3000);
+          }
+        }
+      };
+
+      // Register socket listener
+      window.addEventListener('payment_updated', handlePaymentUpdate);
+
+      // Cleanup on unmount
+      const cleanup = () => {
+        window.removeEventListener('payment_updated', handlePaymentUpdate);
+        if (paymentCheckInterval) {
+          clearInterval(paymentCheckInterval);
+        }
+      };
+
+      async function loadPending() {
+        if (!pendingTable) return;
+        pendingTable.innerHTML = `
+          <div class="loading-state">
+            <div class="spinner" style="border:3px solid rgba(15,23,42,0.1); border-top-color: var(--client-primary); border-radius:50%; width:20px; height:20px; animation: spin 0.9s linear infinite;"></div>
+            <span>Đang tải task chờ thanh toán...</span>
+          </div>
+        `;
+        try {
+          // If specific taskId is provided, load only that task's payment info
+          if (taskId) {
+            try {
+              const paymentResponse = await api.get(`/client/tasks/${taskId}/payment`);
+              if (paymentResponse.success && paymentResponse.data) {
+                const { payment, task } = paymentResponse.data;
+                
+                // Update stats for this specific task
+                stats.pending.textContent = payment ? '1' : '0';
+                stats.fee.textContent = formatCurrency(payment?.platform_fee || 0);
+                
+                if (payment) {
+                  pendingTable.innerHTML = `
+                    <div class="table-responsive">
+                      <table class="tm-table">
+                        <thead>
+                          <tr>
+                            <th>#Task</th>
+                            <th>Thông tin</th>
+                            <th>Số tiền</th>
+                            <th>Phí nền tảng</th>
+                            <th>Trạng thái</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr style="background-color: #e3f2fd;">
+                            <td><strong>#${payment.taskId || taskId}</strong></td>
+                            <td><strong>${task?.title || payment.taskTitle || 'Chưa có tiêu đề'}</strong></td>
+                            <td><strong>${formatCurrency(payment.amount)}</strong></td>
+                            <td><strong>${formatCurrency(payment.platform_fee)}</strong></td>
+                            <td><span class="tm-pill warning">${payment.status}</span></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  `;
+                } else {
+                  pendingTable.innerHTML = '<div class="empty-state">Không tìm thấy thông tin thanh toán cho task này.</div>';
+                }
+                return;
+              }
+            } catch (error) {
+              console.error('Failed to load specific task payment', error);
+            }
+          }
+          
+          // Load all pending payments
+          const response = await api.get('/client/payments?status=pending&limit=5');
+          console.log('Pending payments response:', response);
+          
+          const items = response.data?.items || [];
+          const summary = response.data?.summary || {};
+
+          console.log('Pending items:', items);
+          console.log('Summary:', summary);
+
+          stats.pending.textContent = summary.pending_count || items.length || 0;
+          stats.fee.textContent = formatCurrency(summary.total_platform_fee || 0);
+
+          if (!items.length) {
+            pendingTable.innerHTML = '<div class="empty-state">Không có task nào chờ xác nhận.</div>';
+            // If no pending tasks and no specific taskId, hide QR section
+            if (!taskId) {
+              appPaymentMode.style.display = 'none';
+            }
+            return;
+          }
+
+          pendingTable.innerHTML = `
+            <div class="table-responsive">
+              <table class="tm-table">
+                <thead>
+                  <tr>
+                    <th>#Task</th>
+                    <th>Thông tin</th>
+                    <th>Số tiền</th>
+                    <th>Phí nền tảng</th>
+                    <th>Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${items
+                    .map(
+                      (item) => {
+                        const isCurrentTask = currentTaskId && item.task_id === currentTaskId;
+                        return `
+                    <tr ${isCurrentTask ? 'style="background-color: #e3f2fd;"' : ''}>
+                      <td>${isCurrentTask ? '<strong>' : ''}#${item.task_id}${isCurrentTask ? '</strong>' : ''}</td>
+                      <td>${isCurrentTask ? '<strong>' : ''}${item.task_title || 'Chưa có tiêu đề'}${isCurrentTask ? '</strong>' : ''}</td>
+                      <td>${isCurrentTask ? '<strong>' : ''}${formatCurrency(item.amount)}${isCurrentTask ? '</strong>' : ''}</td>
+                      <td>${isCurrentTask ? '<strong>' : ''}${formatCurrency(item.platform_fee)}${isCurrentTask ? '</strong>' : ''}</td>
+                      <td><span class="tm-pill warning">${item.status}</span></td>
+                    </tr>
+                  `;
+                      }
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+
+          // Don't auto-show app payment mode in normal mode (only show when taskId and status are provided)
+          // This ensures the page doesn't show extra content when accessed normally
+        } catch (error) {
+          console.error('Failed to load pending payments', error);
+          pendingTable.innerHTML = '<div class="empty-state">Không thể tải dữ liệu.</div>';
+        }
+      }
+
+      function formatCurrency(value) {
+        return Number(value || 0).toLocaleString('vi-VN') + 'đ';
+      }
+
+      // App Payment Mode Functions
+      async function loadAppPayment() {
+        const targetTaskId = currentTaskId || taskId;
+        if (!targetTaskId) {
+          appPaymentMode.style.display = 'none';
+          return;
+        }
+        
+        // Show payment section when loading
+        appPaymentMode.style.display = 'block';
+        
+        const paymentLoading = root.querySelector('[data-payment-loading]');
+        const paymentButton = root.querySelector('[data-payment-button]');
+        
+        // Show loading state
+        if (paymentLoading) paymentLoading.style.display = 'block';
+        if (paymentButton) paymentButton.style.display = 'none';
+        
+        try {
+          const response = await api.get(`/client/tasks/${targetTaskId}/payment`);
+          if (!response.success || !response.data) {
+            showFeedback('Không thể tải thông tin thanh toán.', 'error');
+            // If this was a specific taskId, keep showing; otherwise hide
+            if (!taskId) {
+              appPaymentMode.style.display = 'none';
+            }
+            return;
+          }
+
+          const { payment, paymentUrl, expiresAt, orderInfo, task } = response.data;
+          
+          // Update task info
+          const taskInfoEl = root.querySelector('[data-task-info]');
+          if (taskInfoEl && payment) {
+            taskInfoEl.style.display = 'block';
+            const taskIdEl = root.querySelector('[data-task-id]');
+            const taskTitleEl = root.querySelector('[data-task-title]');
+            const taskAmountEl = root.querySelector('[data-task-amount]');
+            
+            if (taskIdEl) taskIdEl.textContent = `#${payment.taskId || targetTaskId}`;
+            if (taskTitleEl) taskTitleEl.textContent = task?.title || payment.taskTitle || 'Chưa có tiêu đề';
+            if (taskAmountEl) taskAmountEl.textContent = formatCurrency(payment.amount);
+          }
+          
+          // Check payment status first
+          if (payment && payment.status === 'completed') {
+            // Payment already completed - hide payment button, show success message
+            if (paymentLoading) paymentLoading.style.display = 'none';
+            if (paymentButton) paymentButton.style.display = 'none';
+            updatePaymentStatus('success', '🎉 Thanh toán đã hoàn tất! Task đã được đăng lên.');
+            
+            // Don't redirect if we're already showing a message from URL params
+            if (!paymentStatus) {
+              setTimeout(() => {
+                app.navigate('tasks-list');
+              }, 2000);
+            }
+          } else if (paymentUrl) {
+            // Payment pending - show payment button
+            // Hide loading, show button
+            if (paymentLoading) paymentLoading.style.display = 'none';
+            if (paymentButton) paymentButton.style.display = 'block';
+            
+            // Update deeplink button
+            const deeplinkBtn = root.querySelector('[data-deeplink-url]');
+            if (deeplinkBtn) {
+              deeplinkBtn.href = paymentUrl;
+              deeplinkBtn.textContent = 'Thanh toán qua VNPay';
+            }
+            
+            // Show waiting status only if not already showing a status message
+            if (!paymentStatus) {
+              updatePaymentStatus('waiting', 'Đang chờ thanh toán qua VNPay...');
+            }
+            
+            // Update expires info
+            if (expiresAt) {
+              const expiresDate = new Date(expiresAt);
+              const now = new Date();
+              const minutesLeft = Math.floor((expiresDate - now) / 60000);
+              
+              const expiresInfoEl = root.querySelector('[data-expires-info]');
+              if (expiresInfoEl) {
+                if (minutesLeft > 0) {
+                  expiresInfoEl.textContent = `Link thanh toán sẽ hết hạn sau ${minutesLeft} phút`;
+                  expiresInfoEl.style.color = minutesLeft <= 5 ? '#dc3545' : 'var(--client-muted)';
+                } else {
+                  expiresInfoEl.textContent = 'Link thanh toán đã hết hạn. Vui lòng tải lại trang.';
+                  expiresInfoEl.style.color = '#dc3545';
+                }
+              }
+            }
+            
+            // Start polling for payment status (only if pending and not from return URL)
+            if (payment && payment.status === 'pending' && !paymentStatus) {
+              startPaymentPolling(targetTaskId);
+            }
+          } else {
+            // No payment URL available
+            if (paymentLoading) paymentLoading.style.display = 'none';
+            if (paymentButton) paymentButton.style.display = 'none';
+            if (!paymentStatus) {
+              showFeedback('Không thể tạo link thanh toán. Vui lòng thử lại.', 'error');
+            }
+          }
+          
+          // Reload pending table to update stats and highlight current task
+          if (taskId) {
+            loadPending();
+          }
+          
+        } catch (error) {
+          console.error('Failed to load payment', error);
+          if (paymentLoading) paymentLoading.style.display = 'none';
+          if (paymentButton) paymentButton.style.display = 'none';
+          showFeedback(error.message || 'Không thể tải thông tin thanh toán.', 'error');
+        }
+      }
+
+      function updatePaymentStatus(status, message) {
+        const statusEl = root.querySelector('[data-payment-status]');
+        const statusText = root.querySelector('[data-status-text]');
+        const statusSpinner = root.querySelector('[data-status-spinner]');
+        
+        if (!statusEl || !statusText) return;
+        
+        statusEl.style.display = 'block';
+        statusText.textContent = message;
+        
+        // Update styling based on status
+        statusEl.style.background = 
+          status === 'waiting' ? '#fff3cd' :
+          status === 'processing' ? '#d1ecf1' :
+          status === 'success' ? '#d4edda' :
+          status === 'error' ? '#f8d7da' : '#f8f9fa';
+        
+        statusEl.style.color = 
+          status === 'waiting' ? '#856404' :
+          status === 'processing' ? '#0c5460' :
+          status === 'success' ? '#155724' :
+          status === 'error' ? '#721c24' : '#495057';
+        
+        // Show/hide spinner
+        if (statusSpinner) {
+          statusSpinner.style.display = (status === 'waiting' || status === 'processing') ? 'block' : 'none';
+        }
+      }
+
+      function startPaymentPolling(taskId) {
+        // Clear existing interval
+        if (paymentCheckInterval) {
+          clearInterval(paymentCheckInterval);
+        }
+        
+        // Show waiting status
+        updatePaymentStatus('waiting', 'Đang chờ thanh toán qua VNPay...');
+        
+        let lastStatus = 'pending';
+        let checkCount = 0;
+        const maxChecks = 300; // 15 minutes max (300 * 3 seconds)
+        
+        // Check payment status every 3 seconds
+        paymentCheckInterval = setInterval(async () => {
+          checkCount++;
+          
+          // Stop polling after max time
+          if (checkCount > maxChecks) {
+            clearInterval(paymentCheckInterval);
+            updatePaymentStatus('error', '⏱️ Link thanh toán đã hết hạn. Vui lòng tải lại trang để tạo link mới.');
+            return;
+          }
+          
+          try {
+            const response = await api.get(`/client/tasks/${taskId}/payment`);
+            if (response.success && response.data) {
+              const { payment } = response.data;
+              
+              // Detect status change
+              if (payment.status !== lastStatus) {
+                lastStatus = payment.status;
+                
+                if (payment.status === 'processing' || payment.status === 'pending') {
+                  // Check if payment was just processed (has transaction info)
+                  if (payment.transaction_id || payment.reference_code || payment.orderCode) {
+                    updatePaymentStatus('processing', '✅ Đã nhận thanh toán! Đang xử lý...');
+                  } else {
+                    updatePaymentStatus('waiting', 'Đang chờ thanh toán qua VNPay...');
+                  }
+                } else if (payment.status === 'completed') {
+                  clearInterval(paymentCheckInterval);
+                  updatePaymentStatus('success', '🎉 Thanh toán thành công! Task đã được đăng lên.');
+                  
+                  // Add success animation
+                  const qrContainer = root.querySelector('[data-qr-container]');
+                  if (qrContainer) {
+                    qrContainer.style.transition = 'all 0.3s ease';
+                    qrContainer.style.opacity = '0.7';
+                    qrContainer.style.transform = 'scale(0.98)';
+                  }
+                  
+                  // Play success notification (browser notification)
+                  if ('Notification' in window && Notification.permission === 'granted') {
+                    new Notification('Thanh toán thành công!', {
+                      body: 'Task đã được đăng lên thành công.',
+                      icon: '/favicon.ico',
+                      tag: 'payment-success'
+                    });
+                  } else if ('Notification' in window && Notification.permission !== 'denied') {
+                    Notification.requestPermission().then(permission => {
+                      if (permission === 'granted') {
+                        new Notification('Thanh toán thành công!', {
+                          body: 'Task đã được đăng lên thành công.',
+                          icon: '/favicon.ico',
+                          tag: 'payment-success'
+                        });
+                      }
+                    });
+                  }
+                  
+                  showFeedback('Thanh toán thành công! Task đã được đăng lên.', 'success');
+                  
+                  loadPending();
+                  
+                  setTimeout(() => {
+                    app.navigate('tasks-list');
+                  }, 3000);
+                } else if (payment.status === 'failed' || payment.status === 'cancelled') {
+                  clearInterval(paymentCheckInterval);
+                  updatePaymentStatus('error', '❌ Thanh toán thất bại hoặc đã bị hủy.');
+                }
+              } else if (payment.status === 'pending') {
+                // Still pending, keep showing waiting status
+                updatePaymentStatus('waiting', 'Đang chờ thanh toán qua VNPay...');
+              }
+            }
+          } catch (error) {
+            console.error('Payment polling error', error);
+            // Don't stop polling on error, just log it
+          }
+        }, 3000);
+      }
+
+      async function submitPayment(event) {
+        event.preventDefault();
+        if (!form || !submitBtn) return;
+
+        const taskId = form.querySelector('#checkout-task-id')?.value?.trim();
+        const amount = form.querySelector('#checkout-amount')?.value?.trim();
+
+        if (!taskId || !amount) {
+          showFeedback('Vui lòng nhập đầy đủ thông tin.', 'error');
+          return;
+        }
+
+        showFeedback('', null);
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Đang ghi nhận...';
+
+        try {
+          await api.post(`/client/tasks/${taskId}/payments`, {
+            amount: Number(amount),
+            payment_method: form.querySelector('#checkout-method')?.value || 'cash',
+            reference: form.querySelector('#checkout-reference')?.value?.trim() || undefined,
+            note: form.querySelector('#checkout-note')?.value?.trim() || undefined
+          });
+          showFeedback('Đã ghi nhận thanh toán thành công.', 'success');
+          form.reset();
+          await loadPending();
+        } catch (error) {
+          showFeedback(error.message || 'Không thể ghi nhận thanh toán.', 'error');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Ghi nhận thanh toán';
+        }
+      }
+
+      function showFeedback(message, type) {
+        if (!feedback) return;
+        if (!message) {
+          feedback.style.display = 'none';
+          return;
+        }
+        feedback.textContent = message;
+        feedback.style.display = 'block';
+        feedback.className = `message ${type || ''}`;
+      }
+
+      // Initialize based on mode
+      if (taskId && paymentStatus) {
+        loadAppPayment();
+      } else if (taskId) {
+        appPaymentMode.style.display = 'block';
+        directPaymentMode.style.display = 'none';
+        titleEl.textContent = 'Thanh toán qua ứng dụng';
+        loadAppPayment();
+      } else {
+        appPaymentMode.style.display = 'none';
+        directPaymentMode.style.display = 'block';
+        titleEl.textContent = 'Thanh toán trực tiếp cho task';
+        form?.addEventListener('submit', submitPayment);
+        loadPending(); 
+      }
+
+      return () => {
+        cleanup();
+        form?.removeEventListener('submit', submitPayment);
+      };
+    }
+  });
+</script>
+

@@ -1,0 +1,82 @@
+@startuml
+left to right direction
+skinparam usecase {
+  BackgroundColor #f5f5f5
+  BorderColor #888888
+}
+
+actor Admin
+actor "Payment Gateway" as PaymentGateway
+
+rectangle "Tài khoản & Bảo mật" {
+  usecase UC_Login as "Đăng nhập"
+}
+
+rectangle "Giám sát hệ thống" {
+  usecase UC_OverviewStats as "Xem thống kê tổng quan"
+  usecase UC_PaymentStats as "Xem thống kê thanh toán"
+  usecase UC_RootNotifications as "Gửi thông báo hệ thống"
+}
+
+rectangle "Quản trị Users" {
+  usecase UC_ListUsers as "Xem danh sách users"
+  usecase UC_ViewUser as "Xem chi tiết user"
+  usecase UC_UpdateUser as "Cập nhật user"
+  usecase UC_DeleteUser as "Xóa user"
+  usecase UC_UsersOnline as "Xem users online"
+}
+
+rectangle "Quản trị Tasks & Categories" {
+  usecase UC_ListTasks as "Xem danh sách tasks"
+  usecase UC_ViewTask as "Xem chi tiết task"
+  usecase UC_UpdateTaskStatus as "Cập nhật status task"
+  usecase UC_DeleteTask as "Xóa task"
+  usecase UC_ListCategories as "Xem danh sách categories"
+  usecase UC_CreateCategory as "Tạo category"
+  usecase UC_UpdateCategory as "Cập nhật category"
+  usecase UC_DeleteCategory as "Xóa category"
+}
+
+rectangle "Payments & Reviews" {
+  usecase UC_ListPayments as "Xem danh sách payments"
+  usecase UC_PaymentSummary as "Xem summary payments"
+  usecase UC_ViewPayment as "Xem chi tiết payment"
+  usecase UC_UpdatePayment as "Cập nhật status payment"
+  usecase UC_ViewTransactions as "Xem transactions"
+  usecase UC_ListReviews as "Xem danh sách reviews"
+  usecase UC_ViewReview as "Xem chi tiết review"
+  usecase UC_ModerateReview as "Kiểm duyệt review"
+  usecase UC_DeleteReview as "Xóa review"
+}
+
+Admin --> UC_Login
+Admin --> UC_OverviewStats
+Admin --> UC_PaymentStats
+Admin --> UC_RootNotifications
+Admin --> UC_ListUsers
+Admin --> UC_ViewUser
+Admin --> UC_UpdateUser
+Admin --> UC_DeleteUser
+Admin --> UC_UsersOnline
+Admin --> UC_ListTasks
+Admin --> UC_ViewTask
+Admin --> UC_UpdateTaskStatus
+Admin --> UC_DeleteTask
+Admin --> UC_ListCategories
+Admin --> UC_CreateCategory
+Admin --> UC_UpdateCategory
+Admin --> UC_DeleteCategory
+Admin --> UC_ListPayments
+Admin --> UC_PaymentSummary
+Admin --> UC_ViewPayment
+Admin --> UC_UpdatePayment
+Admin --> UC_ViewTransactions
+Admin --> UC_ListReviews
+Admin --> UC_ViewReview
+Admin --> UC_ModerateReview
+Admin --> UC_DeleteReview
+
+UC_UpdatePayment --> PaymentGateway : "Đối soát trạng thái"
+
+@enduml
+

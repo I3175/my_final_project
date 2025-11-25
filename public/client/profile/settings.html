@@ -1,0 +1,87 @@
+<section class="view-surface" data-view="profile-settings">
+  <div class="tm-section-header">
+    <div>
+      <p style="margin:0;color:var(--client-muted);">Bảo mật</p>
+      <h2 style="margin:6px 0;">Đổi mật khẩu đăng nhập</h2>
+    </div>
+    <button class="tm-btn ghost" data-view-link="profile-view">Quay lại hồ sơ</button>
+  </div>
+
+  <div class="tm-card" style="max-width:560px;">
+    <form id="passwordSettingsForm" class="tm-form">
+      <div class="tm-input">
+        <label for="currentPassword">Mật khẩu hiện tại</label>
+        <input type="password" id="currentPassword" required />
+      </div>
+      <div class="tm-input">
+        <label for="newPassword">Mật khẩu mới</label>
+        <input type="password" id="newPassword" minlength="6" required />
+      </div>
+      <div class="tm-input">
+        <label for="confirmPassword">Nhập lại mật khẩu mới</label>
+        <input type="password" id="confirmPassword" minlength="6" required />
+      </div>
+      <div class="tm-form-row" style="justify-content:flex-end;align-items:center;gap:12px;">
+        <span class="status" data-password-feedback style="font-size:14px;color:var(--client-muted);"></span>
+        <button type="submit" class="tm-btn primary" data-submit>Đổi mật khẩu</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  ClientViews.register('profile-settings', {
+    mount({ root }) {
+      if (!root) return;
+
+      const form = root.querySelector('#passwordSettingsForm');
+      const feedback = root.querySelector('[data-password-feedback]');
+      const submitBtn = root.querySelector('[data-submit]');
+
+      async function handleSubmit(event) {
+        event.preventDefault();
+        if (!form) return;
+
+        const currentPassword = form.querySelector('#currentPassword').value.trim();
+        const newPassword = form.querySelector('#newPassword').value.trim();
+        const confirmPassword = form.querySelector('#confirmPassword').value.trim();
+
+        if (newPassword !== confirmPassword) {
+          showFeedback('Mật khẩu mới không trùng khớp', 'error');
+          return;
+        }
+
+        showFeedback('Đang cập nhật...', null);
+        submitBtn.disabled = true;
+
+        try {
+          await api.put('/client/profile/password', { currentPassword, newPassword });
+          showFeedback('Đã đổi mật khẩu thành công', 'success');
+          form.reset();
+        } catch (error) {
+          showFeedback(error.message || 'Không thể đổi mật khẩu', 'error');
+        } finally {
+          submitBtn.disabled = false;
+        }
+      }
+
+      function showFeedback(message, type) {
+        if (!feedback) return;
+        feedback.textContent = message || '';
+        feedback.style.color =
+          type === 'success'
+            ? 'var(--client-success)'
+            : type === 'error'
+            ? 'var(--client-danger)'
+            : 'var(--client-muted)';
+      }
+
+      form?.addEventListener('submit', handleSubmit);
+
+      return () => {
+        form?.removeEventListener('submit', handleSubmit);
+      };
+    }
+  });
+</script>
+

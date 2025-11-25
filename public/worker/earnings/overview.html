@@ -1,0 +1,380 @@
+<section class="worker-surface" data-view="earnings-overview">
+  <div class="worker-card">
+    <div class="worker-section-header" style="align-items:flex-start;">
+      <div>
+        <p style="margin:0;color:var(--worker-shell-muted);">Ví thu nhập</p>
+        <h2 style="margin:6px 0;">Theo dõi dòng tiền & số dư</h2>
+        <p style="margin:8px 0 0;color:var(--worker-shell-muted);font-size:14px;">
+          Duy trì số dư tối thiểu để nhận task nhanh chóng như mô hình Grab.
+        </p>
+      </div>
+    </div>
+    <div class="worker-grid cols-3" data-summary></div>
+  </div>
+
+  <div class="worker-grid cols-2">
+    <div class="worker-card">
+      <h3 style="margin-top:0;">Nạp tiền ví</h3>
+      <p style="color:var(--worker-shell-muted);">
+        Nạp tiền bằng VietQR MB Bank. Hệ thống tự động cộng tiền sau khi chuyển khoản thành công.
+      </p>
+      <form data-deposit-form style="display:flex;flex-direction:column;gap:16px;margin-top:16px;">
+        <label class="tm-input">
+          <span>Số tiền (VND)</span>
+          <input type="number" name="amount" min="50000" step="5000" required />
+        </label>
+        <p style="margin:0;font-size:13px;color:var(--worker-shell-muted);">
+          Lưu ý nhập đúng nội dung chuyển khoản được cấp để hệ thống tự đối soát.
+        </p>
+        <div class="actions" style="display:flex;gap:12px;align-items:center;">
+          <span class="status-text" data-deposit-status></span>
+          <button type="submit" class="worker-btn primary" data-submit>Nạp tiền</button>
+        </div>
+      </form>
+      <div data-session-card style="display:none;margin-top:20px;padding-top:16px;border-top:1px dashed rgba(15,23,42,0.08);">
+        <div data-session-content></div>
+      </div>
+    </div>
+
+    <div class="worker-card">
+      <h3 style="margin-top:0;">Giao dịch gần đây</h3>
+      <div data-transactions style="margin-top:16px;">
+        <div class="loading-state">
+          <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:20px;height:20px;animation:spin 0.9s linear infinite;"></div>
+          <span>Đang tải giao dịch...</span>
+        </div>
+      </div>
+      <button class="worker-btn ghost small" style="margin-top:16px;" data-view-link="earnings-history">Xem lịch sử chi tiết</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  WorkerViews.register('earnings-overview', {
+    mount({ root }) {
+      if (!root) return;
+      const summaryHost = root.querySelector('[data-summary]');
+      const transactionsHost = root.querySelector('[data-transactions]');
+      const form = root.querySelector('[data-deposit-form]');
+      const statusEl = root.querySelector('[data-deposit-status]');
+      const submitBtn = form?.querySelector('[data-submit]');
+      const sessionCard = root.querySelector('[data-session-card]');
+      const sessionContent = root.querySelector('[data-session-content]');
+
+      let pollTimer = null;
+      let countdownTimer = null;
+      let activeSession = null;
+
+      const currency = (value) => Number(value || 0).toLocaleString('vi-VN') + 'đ';
+      const formatDate = (value) => (value ? new Date(value).toLocaleString('vi-VN') : '-');
+
+      async function loadSummary() {
+        try {
+          const response = await api.get('/worker/wallet/summary');
+          if (response.success && response.data) {
+            renderSummary(response.data);
+            renderRecentTransactions(response.data.recent_transactions || []);
+          } else {
+            summaryHost.innerHTML = `<div class="empty-state">${response.message || 'Không tải được dữ liệu ví'}</div>`;
+          }
+        } catch (error) {
+          summaryHost.innerHTML = `<div class="empty-state">${error.message || 'Không tải được dữ liệu'}</div>`;
+        }
+      }
+
+      function renderSummary(data) {
+        const wallet = data.wallet || {};
+        const maintenanceFeePaid = wallet.maintenance_fee_paid || false;
+        const maintenanceFeeRemaining = wallet.maintenance_fee_remaining || 0;
+        
+        summaryHost.innerHTML = `
+          <div class="worker-stat">
+            <div class="worker-stat-label">Số dư ví</div>
+            <div class="worker-stat-value">${currency(data.balance)}</div>
+            <small>Yêu cầu tối thiểu: ${currency(data.min_required)}</small>
+            ${data.low_balance ? '<span class="worker-pill danger" style="margin-top:8px;">Số dư thấp</span>' : ''}
+          </div>
+          <div class="worker-stat">
+            <div class="worker-stat-label">Phí duy trì</div>
+            <div class="worker-stat-value">${currency(wallet.maintenance_fee || 0)}</div>
+            <small>${maintenanceFeePaid ? '<span style="color:var(--success);">✓ Đã thanh toán</span>' : `Còn thiếu: ${currency(maintenanceFeeRemaining)}`}</small>
+            ${!maintenanceFeePaid ? '<span class="worker-pill danger" style="margin-top:8px;">Chưa thanh toán</span>' : ''}
+          </div>
+          <div class="worker-stat">
+            <div class="worker-stat-label">Task đang chờ</div>
+            <div class="worker-stat-value">${currency(data.pending_amount)}</div>
+            <small>${data.pending_payments || 0} task • Phí dự kiến ${currency(data.pending_fees)}</small>
+          </div>
+        `;
+        
+        // Add maintenance fee payment section if not paid
+        if (!maintenanceFeePaid) {
+          const depositCard = root.querySelector('.worker-card:first-of-type');
+          if (depositCard) {
+            const existingMaintenanceSection = root.querySelector('[data-maintenance-fee-section]');
+            if (!existingMaintenanceSection) {
+              const maintenanceSection = document.createElement('div');
+              maintenanceSection.setAttribute('data-maintenance-fee-section', 'true');
+              maintenanceSection.className = 'worker-card';
+              maintenanceSection.style.marginTop = '20px';
+              maintenanceSection.innerHTML = `
+                <h3 style="margin-top:0;">Thanh toán phí duy trì tài khoản</h3>
+                <div class="worker-alert warning" style="margin-bottom:16px;">
+                  <p style="margin:0;">Bạn cần thanh toán phí duy trì tài khoản ${currency(wallet.maintenance_fee_required || 1000000)} để có thể nhận task. Còn thiếu ${currency(maintenanceFeeRemaining)}.</p>
+                </div>
+                <form data-maintenance-fee-form style="display:flex;flex-direction:column;gap:16px;">
+                  <label class="tm-input">
+                    <span>Số tiền (VND)</span>
+                    <input type="number" name="amount" min="${maintenanceFeeRemaining}" step="10000" value="${maintenanceFeeRemaining}" required />
+                  </label>
+                  <div class="actions" style="display:flex;gap:12px;align-items:center;">
+                    <span class="status-text" data-maintenance-status></span>
+                    <button type="submit" class="worker-btn primary" data-submit-maintenance>Thanh toán</button>
+                  </div>
+                </form>
+              `;
+              
+              const form = maintenanceSection.querySelector('[data-maintenance-fee-form]');
+              form?.addEventListener('submit', handleMaintenanceFee);
+              
+              depositCard.parentNode.insertBefore(maintenanceSection, depositCard.nextSibling);
+            }
+          }
+        }
+      }
+      
+      async function handleMaintenanceFee(event) {
+        event.preventDefault();
+        const form = event.target;
+        const submitBtn = form.querySelector('[data-submit-maintenance]');
+        const statusEl = form.querySelector('[data-maintenance-status]');
+        const amount = Number(form.amount.value);
+        
+        if (!amount || amount <= 0) {
+          setStatus('Số tiền không hợp lệ', 'error', statusEl);
+          return;
+        }
+        
+        submitBtn.disabled = true;
+        setStatus('Đang xử lý...', 'info', statusEl);
+        
+        try {
+          const response = await api.post('/worker/wallet/maintenance-fee', { amount });
+          if (response.success) {
+            setStatus('Thanh toán phí duy trì thành công!', 'success', statusEl);
+            setTimeout(() => {
+              loadSummary();
+            }, 1500);
+          } else {
+            setStatus(response.message || 'Thanh toán thất bại', 'error', statusEl);
+          }
+        } catch (error) {
+          setStatus(error.message || 'Có lỗi xảy ra', 'error', statusEl);
+        } finally {
+          submitBtn.disabled = false;
+        }
+      }
+      
+      function setStatus(message, type = 'info', el = statusEl) {
+        if (!el) return;
+        el.textContent = message;
+        el.className = `status-text ${type === 'error' ? 'error' : type === 'success' ? 'success' : ''}`;
+      }
+
+      function renderRecentTransactions(items) {
+        if (!items.length) {
+          transactionsHost.innerHTML = '<p class="status-text">Chưa có giao dịch nào.</p>';
+          return;
+        }
+
+        const rows = items
+          .map(
+            (item) => `
+            <tr>
+              <td>${item.type}</td>
+              <td>${currency(item.amount)}</td>
+              <td>${currency(item.balance_after)}</td>
+              <td>${formatDate(item.created_at)}</td>
+            </tr>
+          `
+          )
+          .join('');
+
+        transactionsHost.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Loại</th>
+                <th>Số tiền</th>
+                <th>Số dư sau</th>
+                <th>Thời gian</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
+
+      function renderSessionContent(session) {
+        if (!sessionContent) return;
+        sessionContent.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;">
+              <div style="width:200px;height:200px;border-radius:12px;border:2px dashed rgba(15,23,42,0.2);padding:20px;background:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;">
+                <div style="font-size:48px;">💳</div>
+                <p style="margin:0;font-size:12px;color:var(--worker-shell-muted);text-align:center;">VNPay</p>
+              </div>
+              <div style="flex:1;min-width:220px;">
+                <p style="margin:0;color:var(--worker-shell-muted);">Thanh toán qua VNPay để nạp ${currency(session.amount)}</p>
+                <p style="margin:6px 0;font-size:24px;font-weight:600;">${currency(session.amount)}</p>
+                <p style="margin:0;">Mã đơn: <strong>${session.orderCode}</strong></p>
+                <div style="margin-top:16px;">
+                  <a href="${session.paymentUrl}" target="_blank" class="worker-btn primary" style="display:inline-block;text-decoration:none;">
+                    Thanh toán qua VNPay
+                  </a>
+                </div>
+                <p style="margin-top:8px;font-size:13px;color:var(--worker-shell-muted);" data-countdown>Đang tính thời gian...</p>
+              </div>
+            </div>
+            <div class="worker-alert info" style="margin:0;">
+              <p style="margin:0;">Nhấn nút "Thanh toán qua VNPay" để chuyển đến trang thanh toán. Sau khi thanh toán thành công, hệ thống sẽ tự động cộng tiền vào ví của bạn.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      function stopCountdown() {
+        if (countdownTimer) {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+        }
+      }
+
+      function startCountdown(expiresAt) {
+        if (!sessionContent || !expiresAt) return;
+        stopCountdown();
+        const countdownEl = sessionContent.querySelector('[data-countdown]');
+        if (!countdownEl) return;
+        const expiry = new Date(expiresAt).getTime();
+
+        const tick = () => {
+          const diff = expiry - Date.now();
+          if (diff <= 0) {
+            countdownEl.textContent = 'Mã QR đã hết hạn, vui lòng tạo mã mới.';
+            setStatus('Mã QR đã hết hạn, hãy tạo lại nếu chưa thanh toán.', 'error');
+            stopCountdown();
+            stopPolling();
+            return;
+          }
+          const mins = Math.floor(diff / 60000);
+          const secs = Math.floor((diff % 60000) / 1000);
+          countdownEl.textContent = `Hết hạn sau ${mins}m${secs.toString().padStart(2, '0')}s`;
+        };
+
+        tick();
+        countdownTimer = setInterval(tick, 1000);
+      }
+
+      function stopPolling() {
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+      }
+
+      function startPolling(orderCode) {
+        stopPolling();
+        if (!orderCode) return;
+        pollTimer = setInterval(async () => {
+          try {
+            const response = await api.get(`/worker/wallet/deposit/${orderCode}`);
+            const data = response?.data;
+            if (!data) return;
+
+            if (data.status === 'paid') {
+              setStatus('Hệ thống đã ghi nhận chuyển khoản!', 'success');
+              stopPolling();
+              stopCountdown();
+              loadSummary();
+              setTimeout(() => hideSessionCard(), 3000);
+            } else if (data.status === 'failed') {
+              setStatus('Giao dịch bị từ chối hoặc đã hoàn tiền.', 'error');
+              stopPolling();
+              stopCountdown();
+            }
+          } catch (error) {
+            console.error('Polling deposit status failed', error);
+          }
+        }, 4000);
+      }
+
+      function showSessionCard(session) {
+        if (!sessionCard) return;
+        activeSession = session;
+        sessionCard.style.display = 'block';
+        renderSessionContent(session);
+        startCountdown(session.expiresAt);
+        startPolling(session.orderCode);
+      }
+
+      function hideSessionCard() {
+        if (sessionCard) {
+          sessionCard.style.display = 'none';
+        }
+        if (sessionContent) {
+          sessionContent.innerHTML = '';
+        }
+        stopCountdown();
+        stopPolling();
+        activeSession = null;
+      }
+
+      async function handleDeposit(event) {
+        event.preventDefault();
+        const payload = {
+          amount: Number(form.amount.value)
+        };
+
+        if (!payload.amount || payload.amount < 50000) {
+          setStatus('Số tiền tối thiểu là 50.000đ', 'error');
+          return;
+        }
+
+        submitBtn.disabled = true;
+        setStatus('Đang nạp tiền...');
+
+        try {
+          const response = await api.post('/worker/wallet/deposit', payload);
+          if (!response.success || !response.data) {
+            throw new Error(response.message || 'Không thể khởi tạo QR');
+          }
+          form.reset();
+          showSessionCard(response.data);
+          setStatus('Đã tạo link thanh toán VNPay, nhấn nút để thanh toán.', 'success');
+        } catch (error) {
+          setStatus(error.message || 'Không thể nạp tiền', 'error');
+        } finally {
+          submitBtn.disabled = false;
+        }
+      }
+
+      function setStatus(message, type = 'info') {
+        if (!statusEl) return;
+        statusEl.textContent = message;
+        statusEl.className = `status-text ${type === 'error' ? 'error' : type === 'success' ? 'success' : ''}`;
+      }
+
+      form?.addEventListener('submit', handleDeposit);
+      loadSummary();
+
+      return () => {
+        form?.removeEventListener('submit', handleDeposit);
+        const maintenanceForm = root.querySelector('[data-maintenance-fee-form]');
+        maintenanceForm?.removeEventListener('submit', handleMaintenanceFee);
+        stopCountdown();
+        stopPolling();
+      };
+    }
+  });
+</script>
+

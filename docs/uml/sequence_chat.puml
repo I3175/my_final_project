@@ -1,0 +1,61 @@
+@startuml Sequence Diagram - Chat System
+
+actor Client
+participant "Client UI" as ClientUI
+participant "API Server" as API
+participant "ChatController" as Chat
+database Database
+
+actor Worker
+participant "Worker UI" as WorkerUI
+
+== Tạo/Get Conversation ==
+Client -> ClientUI: Mở trang Chat
+ClientUI -> API: GET /api/chat/conversations
+API -> Chat: getConversations(userId)
+Chat -> Database: SELECT conversations WHERE user1_id OR user2_id
+Database --> Chat: Conversations list
+Chat --> API: Conversations
+API --> ClientUI: Conversations list
+ClientUI --> Client: Hiển thị danh sách chat
+
+== Gửi tin nhắn ==
+Client -> ClientUI: Chọn conversation
+ClientUI -> API: GET /api/chat/conversations/:id/messages
+API -> Chat: getMessages(conversationId, userId)
+Chat -> Database: SELECT messages WHERE conversation_id
+Database --> Chat: Messages
+Chat --> API: Messages
+API --> ClientUI: Messages
+ClientUI --> Client: Hiển thị tin nhắn
+
+Client -> ClientUI: Nhập và gửi tin nhắn
+ClientUI -> API: POST /api/chat/messages
+note right: { conversation_id, content, task_id }
+API -> Chat: sendMessage(userId, messageData)
+Chat -> Database: INSERT INTO messages
+Database --> Chat: Message ID
+Chat --> API: Message object
+API --> ClientUI: Success
+ClientUI --> Client: Hiển thị tin nhắn mới
+
+== Worker nhận tin nhắn ==
+Worker -> WorkerUI: Polling / WebSocket
+WorkerUI -> API: GET /api/chat/conversations/:id/messages
+API -> Chat: getMessages(conversationId, workerId)
+Chat -> Database: SELECT messages WHERE conversation_id
+Database --> Chat: Messages (có tin nhắn mới)
+Chat --> API: Messages
+API --> WorkerUI: New messages
+WorkerUI --> Worker: Hiển thị tin nhắn mới
+
+Worker -> WorkerUI: Đánh dấu đã đọc
+WorkerUI -> API: PUT /api/chat/mark-read/:senderId
+API -> Chat: markAsRead(userId, senderId)
+Chat -> Database: UPDATE messages SET is_read=1
+Database --> Chat: Success
+Chat --> API: Success
+API --> WorkerUI: Success
+
+@enduml
+

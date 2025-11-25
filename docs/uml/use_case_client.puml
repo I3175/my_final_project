@@ -1,0 +1,70 @@
+@startuml
+left to right direction
+skinparam usecase {
+  BackgroundColor #f5f5f5
+  BorderColor #888888
+}
+
+actor Client
+actor "Payment Gateway" as PaymentGateway
+actor Worker
+
+rectangle "Quản lý Task" {
+  usecase UC_CreateTask as "Tạo Task"
+  usecase UC_ViewTasks as "Xem danh sách Task"
+  usecase UC_ViewDetail as "Xem chi tiết Task"
+  usecase UC_UpdateTask as "Cập nhật Task"
+  usecase UC_DeleteTask as "Xóa Task"
+  usecase UC_ViewStats as "Xem thống kê Task"
+}
+
+rectangle "Ứng tuyển & Hợp tác" {
+  usecase UC_ViewApps as "Xem Applications"
+  usecase UC_AcceptApp as "Chấp nhận Application"
+  usecase UC_RejectApp as "Từ chối Application"
+  usecase UC_Chat as "Chat với Worker"
+  usecase UC_ReviewWorker as "Đánh giá Worker"
+}
+
+rectangle "Tài chính & Thanh toán" {
+  usecase UC_PayTask as "Thanh toán Task"
+  usecase UC_ConfirmOffline as "Xác nhận thanh toán offline"
+  usecase UC_PaymentHistory as "Xem lịch sử thanh toán"
+}
+
+rectangle "People & Profile" {
+  usecase UC_Register as "Đăng ký/Đăng nhập"
+  usecase UC_Profile as "Quản lý Profile"
+  usecase UC_SearchWorker as "Tìm kiếm Worker"
+  usecase UC_ViewWorkerProfile as "Xem Profile Worker"
+  usecase UC_Notifications as "Xem thông báo"
+}
+
+Client --> UC_Register
+Client --> UC_Profile
+Client --> UC_CreateTask
+Client --> UC_ViewTasks
+Client --> UC_ViewDetail
+Client --> UC_UpdateTask
+Client --> UC_DeleteTask
+Client --> UC_ViewApps
+Client --> UC_AcceptApp
+Client --> UC_RejectApp
+Client --> UC_SearchWorker
+Client --> UC_ViewWorkerProfile
+Client --> UC_PayTask
+Client --> UC_ConfirmOffline
+Client --> UC_PaymentHistory
+Client --> UC_ReviewWorker
+Client --> UC_Notifications
+Client --> UC_Chat
+Client --> UC_ViewStats
+
+UC_PayTask --> PaymentGateway : "Giao dịch VNPay"
+UC_AcceptApp --> Worker
+UC_RejectApp --> Worker
+UC_Chat --> Worker
+UC_ReviewWorker --> Worker
+
+@enduml
+

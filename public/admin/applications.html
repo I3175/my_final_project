@@ -1,0 +1,376 @@
+<section class="view-surface" data-view="applications">
+  <div style="max-width:1400px;margin:0 auto;padding:24px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;flex-wrap:wrap;gap:15px;">
+      <div>
+        <h2 style="margin:0 0 8px;color:#333;font-size:28px;font-weight:700;">Application Management</h2>
+        <p style="margin:0;color:#666;font-size:14px;">Manage and monitor all task applications across the platform</p>
+      </div>
+      <button style="padding:10px 18px;border:1px solid #e1e8ed;border-radius:8px;background:transparent;color:#333;cursor:pointer;font-weight:500;font-size:14px;" onclick="loadApplications()">↻ Refresh</button>
+    </div>
+
+    <div id="alert" style="display:none;padding:12px 16px;border-radius:8px;margin-bottom:20px;font-weight:500;"></div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px;margin-bottom:25px;">
+      <div style="background:white;padding:18px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.1);text-align:center;">
+        <div style="font-size:28px;font-weight:bold;color:#667eea;margin-bottom:5px;" id="totalApplications">0</div>
+        <div style="font-size:12px;color:#666;font-weight:500;">Total Applications</div>
+      </div>
+      <div style="background:white;padding:18px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.1);text-align:center;">
+        <div style="font-size:28px;font-weight:bold;color:#667eea;margin-bottom:5px;" id="pendingApplications">0</div>
+        <div style="font-size:12px;color:#666;font-weight:500;">Pending</div>
+      </div>
+      <div style="background:white;padding:18px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.1);text-align:center;">
+        <div style="font-size:28px;font-weight:bold;color:#667eea;margin-bottom:5px;" id="acceptedApplications">0</div>
+        <div style="font-size:12px;color:#666;font-weight:500;">Accepted</div>
+      </div>
+      <div style="background:white;padding:18px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.1);text-align:center;">
+        <div style="font-size:28px;font-weight:bold;color:#667eea;margin-bottom:5px;" id="rejectedApplications">0</div>
+        <div style="font-size:12px;color:#666;font-weight:500;">Rejected</div>
+      </div>
+    </div>
+
+    <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.1);margin-bottom:25px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;">
+        <div>
+          <label for="statusFilter" style="display:block;margin-bottom:6px;font-size:13px;color:#555;font-weight:500;">Status</label>
+          <select id="statusFilter" style="width:100%;padding:10px;border:2px solid #e1e8ed;border-radius:8px;font-size:14px;background:white;">
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="accepted">Accepted</option>
+            <option value="rejected">Rejected</option>
+            <option value="withdrawn">Withdrawn</option>
+          </select>
+        </div>
+        <div>
+          <label for="taskFilter" style="display:block;margin-bottom:6px;font-size:13px;color:#555;font-weight:500;">Task ID</label>
+          <input type="number" id="taskFilter" placeholder="Filter by task ID" style="width:100%;padding:10px;border:2px solid #e1e8ed;border-radius:8px;font-size:14px;">
+        </div>
+        <div>
+          <label for="workerFilter" style="display:block;margin-bottom:6px;font-size:13px;color:#555;font-weight:500;">Worker Search</label>
+          <input type="text" id="workerFilter" placeholder="Worker name or email" style="width:100%;padding:10px;border:2px solid #e1e8ed;border-radius:8px;font-size:14px;">
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:15px;">
+        <button style="padding:10px 18px;border:none;border-radius:8px;background:#667eea;color:white;cursor:pointer;font-weight:500;font-size:14px;" onclick="loadApplications()">Apply Filters</button>
+        <button style="padding:10px 18px;border:1px solid #e1e8ed;border-radius:8px;background:transparent;color:#333;cursor:pointer;font-weight:500;font-size:14px;" onclick="resetFilters()">Clear</button>
+      </div>
+    </div>
+
+    <div style="background:white;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.1);overflow-x:auto;margin-bottom:20px;" id="applicationsTable">
+      <div style="text-align:center;padding:40px;color:#666;">Loading applications...</div>
+    </div>
+    <div style="display:flex;justify-content:center;gap:10px;margin-top:20px;flex-wrap:wrap;" id="pagination"></div>
+  </div>
+
+  <!-- Modal for Application Details -->
+  <div id="applicationModal" style="position:fixed;inset:0;background:rgba(0,0,0,0.4);display:none;align-items:center;justify-content:center;z-index:1000;padding:20px;">
+    <div style="background:white;border-radius:12px;padding:25px;width:min(600px,95%);max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:15px;border-bottom:1px solid #e1e8ed;">
+        <h3 style="margin:0;color:#333;font-size:20px;">Application Details</h3>
+        <button onclick="closeModal()" style="background:none;border:none;font-size:28px;cursor:pointer;color:#666;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:6px;">×</button>
+      </div>
+      <div id="modalContent">
+        <div style="text-align:center;padding:40px;color:#666;">Loading...</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  (() => {
+    const API_URL = window.API_BASE_URL || 'http://localhost:3000/api';
+    const token = window.Auth?.getToken() || localStorage.getItem('token');
+    let currentPage = 1;
+    const limit = 20;
+    let allApplications = [];
+    let currentApplications = [];
+
+    function showAlert(message, type = 'success') {
+      const alert = document.getElementById('alert');
+      alert.textContent = message;
+      alert.style.display = 'block';
+      if (type === 'success') {
+        alert.style.background = '#d4edda';
+        alert.style.color = '#155724';
+        alert.style.border = '1px solid #c3e6cb';
+      } else {
+        alert.style.background = '#f8d7da';
+        alert.style.color = '#721c24';
+        alert.style.border = '1px solid #f5c6cb';
+      }
+      setTimeout(() => {
+        alert.style.display = 'none';
+      }, 4000);
+    }
+
+    async function loadStats() {
+      try {
+        const response = await fetch(`${API_URL}/admin/stats`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+
+        if (data.success) {
+          const stats = data.data.applications || {};
+          document.getElementById('totalApplications').textContent = stats.total_applications || 0;
+          document.getElementById('pendingApplications').textContent = stats.pending_applications || 0;
+          document.getElementById('acceptedApplications').textContent = stats.accepted_applications || 0;
+          document.getElementById('rejectedApplications').textContent = stats.rejected_applications || 0;
+        }
+      } catch (error) {
+        console.error('Error loading stats:', error);
+      }
+    }
+
+    window.loadApplications = async function(page = 1) {
+      currentPage = page;
+      const container = document.getElementById('applicationsTable');
+      container.innerHTML = '<div style="text-align:center;padding:40px;color:#666;">Loading applications...</div>';
+
+      try {
+        // Load all tasks first
+        const tasksResponse = await fetch(`${API_URL}/admin/tasks?limit=1000`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const tasksData = await tasksResponse.json();
+
+        if (!tasksData.success) {
+          throw new Error('Failed to load tasks');
+        }
+
+        const tasks = tasksData.data.tasks || [];
+        allApplications = [];
+
+        // Load applications for each task
+        for (const task of tasks) {
+          try {
+            // Try to get applications from task detail
+            const taskDetailResponse = await fetch(`${API_URL}/admin/tasks/${task.id}`, {
+              headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const taskDetail = await taskDetailResponse.json();
+
+            if (taskDetail.success && taskDetail.data.applications) {
+              taskDetail.data.applications.forEach(app => {
+                app.task_title = task.title;
+                app.task_id = task.id;
+                app.task_budget = task.budget;
+                app.client_name = task.client_name || task.client_email;
+              });
+              allApplications.push(...taskDetail.data.applications);
+            }
+          } catch (err) {
+            console.error(`Error loading applications for task ${task.id}:`, err);
+          }
+        }
+
+        // Apply filters
+        let filtered = allApplications;
+        const status = document.getElementById('statusFilter').value;
+        const taskId = document.getElementById('taskFilter').value;
+        const workerSearch = document.getElementById('workerFilter').value.toLowerCase();
+
+        if (status) {
+          filtered = filtered.filter(a => a.status === status);
+        }
+        if (taskId) {
+          filtered = filtered.filter(a => a.task_id == taskId);
+        }
+        if (workerSearch) {
+          filtered = filtered.filter(a => 
+            (a.worker_name && a.worker_name.toLowerCase().includes(workerSearch)) ||
+            (a.worker_email && a.worker_email.toLowerCase().includes(workerSearch))
+          );
+        }
+
+        currentApplications = filtered;
+
+        // Pagination
+        const totalPages = Math.ceil(filtered.length / limit);
+        const start = (page - 1) * limit;
+        const end = start + limit;
+        const paginated = filtered.slice(start, end);
+
+        if (paginated.length > 0) {
+          renderTable(paginated);
+          renderPagination({ page, totalPages });
+        } else {
+          container.innerHTML = '<div style="text-align:center;padding:40px;color:#666;">No applications found</div>';
+          document.getElementById('pagination').innerHTML = '';
+        }
+      } catch (error) {
+        console.error('Error loading applications:', error);
+        container.innerHTML = '<div style="text-align:center;padding:40px;color:#dc2626;">Error loading applications</div>';
+      }
+    };
+
+    function renderTable(applications) {
+      const container = document.getElementById('applicationsTable');
+      const statusColors = {
+        pending: { bg: '#fff8e1', color: '#ff8f00' },
+        accepted: { bg: '#e8f5e9', color: '#388e3c' },
+        rejected: { bg: '#ffebee', color: '#d32f2f' },
+        withdrawn: { bg: '#f5f5f5', color: '#666' }
+      };
+      
+      container.innerHTML = `
+        <table style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr style="background:#f5f7fa;">
+              <th style="padding:14px 16px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">ID</th>
+              <th style="padding:14px 16px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Task</th>
+              <th style="padding:14px 16px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Worker</th>
+              <th style="padding:14px 16px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Proposed Price</th>
+              <th style="padding:14px 16px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Timeline</th>
+              <th style="padding:14px 16px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Status</th>
+              <th style="padding:14px 16px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Created</th>
+              <th style="padding:14px 16px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${applications.map(app => {
+              const statusStyle = statusColors[app.status] || { bg: '#f5f5f5', color: '#666' };
+              return `
+              <tr style="transition:background 0.2s;">
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;">#${app.id}</td>
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;">
+                  <strong>${app.task_title || 'N/A'}</strong><br>
+                  <small style="color:#666;">Task #${app.task_id}</small>
+                </td>
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;">
+                  ${app.worker_name || 'N/A'}<br>
+                  <small style="color:#666;">${app.worker_email || ''}</small>
+                </td>
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;">$${app.proposed_price || app.task_budget || '0'}</td>
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;">${app.expected_timeline || 'N/A'}</td>
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;">
+                  <span style="padding:6px 12px;border-radius:16px;font-size:12px;font-weight:600;text-transform:uppercase;display:inline-block;background:${statusStyle.bg};color:${statusStyle.color};">
+                    ${app.status.toUpperCase()}
+                  </span>
+                </td>
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;">${new Date(app.created_at).toLocaleDateString()}</td>
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;">
+                  <button onclick="viewApplication(${app.id})" style="background:none;border:none;color:#667eea;text-decoration:underline;padding:0;cursor:pointer;font-size:14px;font-weight:500;">View</button>
+                </td>
+              </tr>
+            `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderPagination(pagination) {
+      const container = document.getElementById('pagination');
+      const { page, totalPages } = pagination;
+
+      if (totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+      }
+
+      let html = `<button onclick="loadApplications(${page - 1})" ${page === 1 ? 'disabled' : ''} style="padding:8px 12px;border:1px solid #e1e8ed;background:white;border-radius:6px;cursor:pointer;font-size:14px;min-width:40px;${page === 1 ? 'opacity:0.5;cursor:not-allowed;' : ''}">Previous</button>`;
+
+      for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || (i >= page - 2 && i <= page + 2)) {
+          const isActive = i === page;
+          html += `<button onclick="loadApplications(${i})" style="padding:8px 12px;border:1px solid ${isActive ? '#667eea' : '#e1e8ed'};background:${isActive ? '#667eea' : 'white'};color:${isActive ? 'white' : '#333'};border-radius:6px;cursor:pointer;font-size:14px;min-width:40px;box-shadow:${isActive ? '0 2px 8px rgba(102, 126, 234, 0.3)' : 'none'};">${i}</button>`;
+        } else if (i === page - 3 || i === page + 3) {
+          html += '<button disabled style="padding:8px 12px;border:1px solid #e1e8ed;background:white;border-radius:6px;opacity:0.5;cursor:not-allowed;font-size:14px;min-width:40px;">...</button>';
+        }
+      }
+
+      html += `<button onclick="loadApplications(${page + 1})" ${page === totalPages ? 'disabled' : ''} style="padding:8px 12px;border:1px solid #e1e8ed;background:white;border-radius:6px;cursor:pointer;font-size:14px;min-width:40px;${page === totalPages ? 'opacity:0.5;cursor:not-allowed;' : ''}">Next</button>`;
+      container.innerHTML = html;
+    }
+
+    window.resetFilters = function() {
+      document.getElementById('statusFilter').value = '';
+      document.getElementById('taskFilter').value = '';
+      document.getElementById('workerFilter').value = '';
+      loadApplications();
+    };
+
+    window.viewApplication = function(id) {
+      const app = currentApplications.find(a => a.id === id);
+      if (!app) return;
+
+      const modal = document.getElementById('applicationModal');
+      const content = document.getElementById('modalContent');
+
+      content.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:15px;">
+          <div>
+            <strong>Application ID:</strong> #${app.id}
+          </div>
+          <div>
+            <strong>Task:</strong> ${app.task_title || 'N/A'} (ID: ${app.task_id})
+          </div>
+          <div>
+            <strong>Worker:</strong> ${app.worker_name || 'N/A'}<br>
+            <small style="color:#666;">${app.worker_email || ''}</small>
+          </div>
+          <div>
+            <strong>Status:</strong> 
+            <span style="padding:6px 12px;border-radius:16px;font-size:12px;font-weight:600;text-transform:uppercase;display:inline-block;background:${app.status === 'pending' ? '#fff8e1' : app.status === 'accepted' ? '#e8f5e9' : app.status === 'rejected' ? '#ffebee' : '#f5f5f5'};color:${app.status === 'pending' ? '#ff8f00' : app.status === 'accepted' ? '#388e3c' : app.status === 'rejected' ? '#d32f2f' : '#666'};">${app.status.toUpperCase()}</span>
+          </div>
+          <div>
+            <strong>Proposed Price:</strong> $${app.proposed_price || app.task_budget || '0'}
+          </div>
+          <div>
+            <strong>Expected Timeline:</strong> ${app.expected_timeline || 'N/A'}
+          </div>
+          ${app.proposal ? `
+            <div>
+              <strong>Cover Letter:</strong>
+              <div style="background:#f5f7fa;padding:15px;border-radius:8px;margin-top:8px;">
+                ${app.proposal}
+              </div>
+            </div>
+          ` : ''}
+          <div>
+            <strong>Created:</strong> ${new Date(app.created_at).toLocaleString()}
+          </div>
+        </div>
+      `;
+
+      modal.style.display = 'flex';
+    };
+
+    window.closeModal = function() {
+      document.getElementById('applicationModal').style.display = 'none';
+    };
+
+    document.getElementById('applicationModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'applicationModal') {
+        closeModal();
+      }
+    });
+
+    document.getElementById('taskFilter')?.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        loadApplications();
+      }
+    });
+
+    document.getElementById('workerFilter')?.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        loadApplications();
+      }
+    });
+
+    if (typeof AdminViews !== 'undefined') {
+      AdminViews.register('applications', {
+        async mount({ root, app, user }) {
+          loadStats();
+          loadApplications();
+          return null;
+        }
+      });
+    } else {
+      loadStats();
+      loadApplications();
+    }
+  })();
+</script>
+

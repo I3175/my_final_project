@@ -1,0 +1,687 @@
+<section class="view-surface" data-view="tasks-create">
+  <div class="tm-section-header">
+    <div>
+      <p style="margin:0;color:var(--client-muted);">Đăng việc mới</p>
+      <h2 style="margin:6px 0;">Tạo task và mời worker phù hợp</h2>
+    </div>
+    <button class="tm-btn ghost" data-view-link="tasks-list">← Quay lại danh sách</button>
+  </div>
+
+  <div class="tm-card">
+    <div class="alert" data-alert style="display:none;"></div>
+    <form id="taskForm" class="tm-form">
+      <div class="tm-form-row">
+        <div class="tm-input">
+          <label for="service_id">Dịch vụ <span class="required">*</span></label>
+          <select id="service_id" required>
+            <option value="">Chọn dịch vụ...</option>
+          </select>
+        </div>
+        <div class="tm-input">
+          <label for="title">Tiêu đề <span class="required">*</span></label>
+          <input type="text" id="title" placeholder="VD: Tổng vệ sinh căn hộ 80m2" required />
+        </div>
+      </div>
+
+      <div class="tm-input">
+        <label for="description">Mô tả công việc</label>
+        <textarea id="description" placeholder="Chia sẻ yêu cầu cụ thể, mốc thời gian, tiêu chuẩn..."></textarea>
+      </div>
+
+      <!-- Pricing fields (dynamic based on service type) -->
+      <div class="tm-form-row" id="pricing-row" style="display:none;">
+        <div class="tm-input" id="hours-input" style="display:none;">
+          <label for="hours">Số giờ <span class="required">*</span></label>
+          <input type="number" id="hours" min="1" step="0.5" placeholder="VD: 2" />
+          <small style="color:var(--client-muted);font-size:12px;" id="hours-hint"></small>
+        </div>
+        <div class="tm-input" id="unit-amount-input" style="display:none;">
+          <label for="unit_amount">Số kg ước lượng <span class="required">*</span></label>
+          <input type="number" id="unit_amount" min="3" step="0.5" placeholder="VD: 5" />
+          <small style="color:var(--client-muted);font-size:12px;">Tối thiểu 3kg</small>
+        </div>
+        <div class="tm-input" id="service-skill-input" style="display:none;">
+          <label for="service_skill_id">Gói dịch vụ</label>
+          <select id="service_skill_id">
+            <option value="">Chọn gói...</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Service Skills (optional checkboxes) -->
+      <div class="tm-input" id="service-skills-section" style="display:none;">
+        <label>Kỹ năng mong muốn (Tùy chọn)</label>
+        <div class="service-skills-list" data-service-skills style="display:flex;gap:10px;flex-wrap:wrap;"></div>
+      </div>
+
+      <div class="tm-form-row">
+        <div class="tm-input">
+          <label for="payment_method">Phương thức thanh toán <span class="required">*</span></label>
+          <select id="payment_method" required>
+            <option value="">Chọn phương thức...</option>
+            <option value="direct">Trực tiếp (tiền mặt/chuyển khoản)</option>
+            <option value="app">Qua app (giảm 10% phí)</option>
+          </select>
+        </div>
+        <div class="tm-input">
+          <label for="time_option">Thời gian <span class="required">*</span></label>
+          <select id="time_option" required>
+            <option value="">Chọn...</option>
+            <option value="same_day">Trong ngày</option>
+            <option value="scheduled" disabled>Đặt lịch (Sắp ra mắt)</option>
+          </select>
+        </div>
+        <div class="tm-input">
+          <label for="budget">Ngân sách (VNĐ) <span class="required">*</span></label>
+          <input type="number" min="1" step="0.01" id="budget" required placeholder="Tự động tính" readonly style="background:var(--client-bg-secondary);" />
+          <small style="color:var(--client-muted);font-size:12px;" id="budget-hint">Sẽ tự động tính dựa trên dịch vụ</small>
+        </div>
+      </div>
+
+      <div class="tm-form-row" id="time-scheduled-row" style="display:none;">
+        <div class="tm-input" id="scheduled-time-input">
+          <label id="scheduled-time-label">Thời gian bắt đầu dự kiến</label>
+          <input type="date" id="scheduled_date" />
+          <input type="time" id="scheduled_time" step="3600" />
+        </div>
+        <div class="tm-input" id="deadline-input" style="display:none;">
+          <label for="deadline">Hạn hoàn thành</label>
+          <input type="datetime-local" id="deadline" />
+        </div>
+      </div>
+
+      <div class="tm-form-row">
+        <div class="tm-input">
+          <label for="location">Địa điểm</label>
+          <input type="text" id="location" placeholder="Ví dụ: Hà Nội, Remote, ..."/>
+        </div>
+      </div>
+
+      <button type="submit" class="tm-btn primary" data-submit>Đăng task</button>
+    </form>
+  </div>
+</section>
+
+<script>
+  ClientViews.register('tasks-create', {
+    mount({ root, app }) {
+      if (!root) return;
+
+      const form = root.querySelector('#taskForm');
+      const serviceSelect = root.querySelector('#service_id');
+      const titleInput = root.querySelector('#title');
+      const pricingRow = root.querySelector('#pricing-row');
+      const hoursInput = root.querySelector('#hours-input');
+      const hoursField = root.querySelector('#hours');
+      const hoursHint = root.querySelector('#hours-hint');
+      const unitAmountInput = root.querySelector('#unit-amount-input');
+      const unitAmountField = root.querySelector('#unit_amount');
+      const serviceSkillInput = root.querySelector('#service-skill-input');
+      const serviceSkillSelect = root.querySelector('#service_skill_id');
+      const serviceSkillsSection = root.querySelector('#service-skills-section');
+      const serviceSkillsList = root.querySelector('[data-service-skills]');
+      const paymentMethodSelect = root.querySelector('#payment_method');
+      const timeOptionSelect = root.querySelector('#time_option');
+      const timeScheduledRow = root.querySelector('#time-scheduled-row');
+      const scheduledDateField = root.querySelector('#scheduled_date');
+      const scheduledTimeField = root.querySelector('#scheduled_time');
+      const scheduledTimeInput = root.querySelector('#scheduled-time-input');
+      const scheduledTimeLabel = root.querySelector('#scheduled-time-label');
+      const deadlineInput = root.querySelector('#deadline-input');
+      const deadlineField = root.querySelector('#deadline');
+      const budgetField = root.querySelector('#budget');
+      const budgetHint = root.querySelector('#budget-hint');
+      const submitBtn = root.querySelector('[data-submit]');
+      const alertBox = root.querySelector('[data-alert]');
+
+      let selectedServiceId = null;
+      let selectedService = null;
+      let selectedServiceSkills = [];
+      const servicesState = {
+        list: [],
+        skills: {}
+      };
+
+      async function loadServices() {
+        if (!serviceSelect) return;
+        try {
+          const response = await api.get('/services');
+          if (response.success && Array.isArray(response.data)) {
+            servicesState.list = response.data;
+            serviceSelect.innerHTML = '<option value="">Chọn dịch vụ...</option>';
+            response.data.forEach((service) => {
+              const option = document.createElement('option');
+              option.value = service.id;
+              option.textContent = `${service.icon || '✨'} ${service.name}${service.is_coming_soon ? ' (Sắp ra mắt)' : ''}`;
+              option.disabled = service.is_coming_soon === 1;
+              serviceSelect.appendChild(option);
+              
+              // Load skills for this service
+              if (service.skills && Array.isArray(service.skills)) {
+                servicesState.skills[service.id] = service.skills;
+              }
+            });
+          }
+        } catch (error) {
+          console.error('Failed to load services', error);
+        }
+      }
+
+      async function loadServiceSkills(serviceId) {
+        if (!serviceId || !servicesState.skills[serviceId]) {
+          try {
+            const response = await api.get(`/services/${serviceId}`);
+            if (response.success && response.data) {
+              servicesState.skills[serviceId] = response.data.skills || [];
+            }
+          } catch (error) {
+            console.error('Failed to load service skills', error);
+          }
+        }
+        
+        const serviceSkills = servicesState.skills[serviceId] || [];
+        const serviceTypeSkills = serviceSkills.filter(s => s.is_service_type === 1);
+        const optionalSkills = serviceSkills.filter(s => s.is_service_type === 0);
+        
+        // Render service type skills (for Laundry - determines price)
+        if (serviceTypeSkills.length > 0) {
+          serviceSkillSelect.innerHTML = '<option value="">Chọn gói...</option>';
+          serviceTypeSkills.forEach((skill) => {
+            const option = document.createElement('option');
+            option.value = skill.id;
+            option.textContent = `${skill.name} (${skill.price_per_unit ? skill.price_per_unit.toLocaleString('vi-VN') + ' VNĐ/kg' : ''})`;
+            serviceSkillSelect.appendChild(option);
+          });
+          serviceSkillInput.style.display = 'block';
+          
+          // Auto-select "thường" skill for laundry service
+          const isLaundry = selectedService?.pricing_type === 'unit' && selectedService?.name?.toLowerCase().includes('laundry');
+          if (isLaundry && serviceTypeSkills.length > 0) {
+            // Try to find skill with "thường" or "normal" in name, otherwise use first skill
+            const thườngSkill = serviceTypeSkills.find(s => 
+              s.name?.toLowerCase().includes('thường') || 
+              s.name?.toLowerCase().includes('normal') ||
+              s.name?.toLowerCase().includes('regular')
+            );
+            const defaultSkill = thườngSkill || serviceTypeSkills[0];
+            if (defaultSkill) {
+              serviceSkillSelect.value = defaultSkill.id;
+              // Trigger change to update budget
+              serviceSkillSelect.dispatchEvent(new Event('change'));
+            }
+          }
+        } else {
+          serviceSkillInput.style.display = 'none';
+          serviceSkillSelect.value = '';
+        }
+
+        // Render optional skills (checkboxes)
+        if (optionalSkills.length > 0) {
+          serviceSkillsList.innerHTML = optionalSkills.map(skill => `
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" value="${skill.id}" data-skill-name="${skill.name}" />
+              <span>${skill.name}</span>
+            </label>
+          `).join('');
+          
+          serviceSkillsList.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+            checkbox.addEventListener('change', () => {
+              const skillId = parseInt(checkbox.value);
+              if (checkbox.checked) {
+                if (!selectedServiceSkills.includes(skillId)) {
+                  selectedServiceSkills.push(skillId);
+                }
+              } else {
+                selectedServiceSkills = selectedServiceSkills.filter(id => id !== skillId);
+              }
+            });
+          });
+          
+          serviceSkillsSection.style.display = 'block';
+        } else {
+          serviceSkillsSection.style.display = 'none';
+          selectedServiceSkills = [];
+        }
+      }
+
+      function onServiceChange() {
+        const serviceId = parseInt(serviceSelect?.value, 10) || null;
+        selectedServiceId = serviceId;
+        selectedService = servicesState.list.find(s => s.id === serviceId) || null;
+        
+        if (!selectedService) {
+          pricingRow.style.display = 'none';
+          hoursInput.style.display = 'none';
+          unitAmountInput.style.display = 'none';
+          serviceSkillInput.style.display = 'none';
+          serviceSkillsSection.style.display = 'none';
+          budgetField.value = '';
+          budgetHint.textContent = 'Sẽ tự động tính dựa trên dịch vụ';
+          return;
+        }
+        
+        pricingRow.style.display = 'flex';
+        const pricingType = selectedService.pricing_type;
+        
+        if (pricingType === 'hourly') {
+          hoursInput.style.display = 'block';
+          unitAmountInput.style.display = 'none';
+          serviceSkillInput.style.display = 'none';
+          hoursField.min = selectedService.min_hours || 1;
+          hoursField.max = selectedService.max_hours || 8;
+          hoursHint.textContent = `Từ ${selectedService.min_hours || 1}h đến ${selectedService.max_hours || 8}h`;
+          hoursField.value = selectedService.min_hours || 1;
+          loadServiceSkills(serviceId);
+        } else if (pricingType === 'unit') {
+          hoursInput.style.display = 'none';
+          unitAmountInput.style.display = 'block';
+          unitAmountField.min = selectedService.min_unit || 3;
+          unitAmountField.value = selectedService.min_unit || 3;
+          loadServiceSkills(serviceId);
+        }
+        
+        // Update time field label for laundry
+        updateTimeFieldLabel();
+        calculateBudget();
+      }
+
+      function updateTimeFieldLabel() {
+        if (!selectedService) return;
+        
+        // Check if service is Laundry (unit pricing)
+        const isLaundry = selectedService.pricing_type === 'unit' && selectedService.name?.toLowerCase().includes('laundry');
+        
+        if (isLaundry) {
+          scheduledTimeLabel.textContent = 'Thời gian nhận đồ';
+        } else {
+          scheduledTimeLabel.textContent = 'Thời gian bắt đầu dự kiến';
+        }
+        
+        // Hide deadline for non-laundry services
+        if (!isLaundry) {
+          deadlineInput.style.display = 'none';
+        }
+      }
+
+      function onTimeOptionChange() {
+        const timeOption = timeOptionSelect?.value;
+        
+        if (timeOption === 'scheduled') {
+          timeScheduledRow.style.display = 'flex';
+          updateTimeFieldLabel();
+          
+          // Set min date/time to current
+          const now = new Date();
+          const today = now.toISOString().split('T')[0];
+          const currentHour = now.getHours();
+          
+          scheduledDateField.min = today;
+          scheduledTimeField.min = `${String(currentHour).padStart(2, '0')}:00`;
+          
+          // Set default to current date and next hour
+          if (!scheduledDateField.value) {
+            scheduledDateField.value = today;
+          }
+          if (!scheduledTimeField.value) {
+            const nextHour = (currentHour + 1) % 24;
+            scheduledTimeField.value = `${String(nextHour).padStart(2, '0')}:00`;
+          }
+        } else {
+          timeScheduledRow.style.display = 'none';
+          scheduledDateField.value = '';
+          scheduledTimeField.value = '';
+        }
+      }
+
+      function validateScheduledTime() {
+        if (timeOptionSelect?.value !== 'scheduled') return true;
+        
+        if (!scheduledDateField.value || !scheduledTimeField.value) {
+          return false;
+        }
+        
+        const selectedDateTime = new Date(`${scheduledDateField.value}T${scheduledTimeField.value}`);
+        const now = new Date();
+        
+        // Allow same hour if it's in the future
+        if (selectedDateTime <= now) {
+          showAlert('Thời gian không được trước thời điểm hiện tại', 'error');
+          return false;
+        }
+        
+        return true;
+      }
+
+      function calculateBudget() {
+        if (!selectedService) {
+          budgetField.value = '';
+          budgetHint.textContent = 'Sẽ tự động tính dựa trên dịch vụ';
+          return;
+        }
+        
+        let budget = 0;
+        const pricingType = selectedService.pricing_type;
+        
+        if (pricingType === 'hourly') {
+          const hours = parseFloat(hoursField?.value || 0);
+          if (hours > 0) {
+            budget = hours * selectedService.default_price;
+          }
+        } else if (pricingType === 'unit') {
+          const unitAmount = parseFloat(unitAmountField?.value || 0);
+          const serviceSkillId = parseInt(serviceSkillSelect?.value, 10);
+          
+          let pricePerUnit = selectedService.default_price;
+          if (serviceSkillId) {
+            const skill = (servicesState.skills[selectedServiceId] || []).find(s => s.id === serviceSkillId);
+            if (skill && skill.price_per_unit) {
+              pricePerUnit = skill.price_per_unit;
+            }
+          }
+          
+          if (unitAmount > 0) {
+            budget = unitAmount * pricePerUnit;
+          }
+        }
+        
+        budgetField.value = budget > 0 ? budget.toFixed(0) : '';
+        budgetHint.textContent = budget > 0 
+          ? `${budget.toLocaleString('vi-VN')} VNĐ` 
+          : 'Sẽ tự động tính dựa trên dịch vụ';
+      }
+
+      async function handleSubmit(event) {
+        event.preventDefault();
+        if (!form) return;
+
+        // Validate time
+        if (!validateScheduledTime()) {
+          return;
+        }
+
+        // Build scheduled_start from date and time
+        let scheduled_start = null;
+        if (timeOptionSelect?.value === 'scheduled' && scheduledDateField?.value && scheduledTimeField?.value) {
+          // Combine date and time, remove minutes for non-laundry
+          const isLaundry = selectedService?.pricing_type === 'unit' && selectedService?.name?.toLowerCase().includes('laundry');
+          const timeValue = scheduledTimeField.value;
+          
+          if (isLaundry) {
+            // Laundry: only hour, no minutes
+            scheduled_start = `${scheduledDateField.value}T${timeValue}:00`;
+          } else {
+            // Non-laundry: remove minutes, set to :00
+            const [hours] = timeValue.split(':');
+            scheduled_start = `${scheduledDateField.value}T${hours}:00:00`;
+          }
+        }
+
+        const payload = {
+          service_id: parseInt(serviceSelect?.value, 10) || null,
+          title: titleInput?.value?.trim(),
+          description: form.querySelector('#description')?.value?.trim() || null,
+          budget: parseFloat(budgetField?.value || 0),
+          location: form.querySelector('#location')?.value?.trim() || null,
+          deadline: null, // Don't set deadline for non-laundry services
+          payment_method: paymentMethodSelect?.value || null,
+          scheduled_start: scheduled_start,
+          required_skills: selectedServiceSkills.length ? selectedServiceSkills : null
+        };
+
+        // Set deadline only for laundry
+        const isLaundry = selectedService?.pricing_type === 'unit' && selectedService?.name?.toLowerCase().includes('laundry');
+        if (isLaundry && deadlineField?.value) {
+          payload.deadline = deadlineField.value;
+        }
+
+        // Add pricing fields based on service type
+        if (selectedService) {
+          payload.pricing_type = selectedService.pricing_type;
+          if (selectedService.pricing_type === 'hourly') {
+            payload.hours = parseFloat(hoursField?.value || 0);
+          } else if (selectedService.pricing_type === 'unit') {
+            payload.unit_amount = parseFloat(unitAmountField?.value || 0);
+            const serviceSkillId = parseInt(serviceSkillSelect?.value, 10);
+            if (serviceSkillId) {
+              payload.service_skill_id = serviceSkillId;
+            }
+          }
+        }
+
+        if (!payload.title || !payload.service_id || !payload.budget || !payload.payment_method) {
+          showAlert('Vui lòng nhập đủ tiêu đề, dịch vụ, ngân sách và phương thức thanh toán', 'error');
+          return;
+        }
+        
+        if (selectedService?.pricing_type === 'hourly' && (!payload.hours || payload.hours <= 0)) {
+          showAlert('Vui lòng nhập số giờ hợp lệ', 'error');
+          return;
+        }
+        
+        if (selectedService?.pricing_type === 'unit' && (!payload.unit_amount || payload.unit_amount < 3)) {
+          showAlert('Số kg phải tối thiểu 3kg', 'error');
+          return;
+        }
+
+        setSubmitting(true);
+        hideAlert();
+
+        try {
+          // If payment method is "app", create task first then redirect to payment
+          if (paymentMethodSelect?.value === 'app') {
+            // Create task
+            const response = await api.post('/client/tasks', payload);
+            if (response.success) {
+              const taskId = response.data.id;
+              const taskAmount = parseFloat(budgetField?.value || 0);
+              const discountedAmount = taskAmount * 0.9; // 10% discount
+              
+              // Redirect to payment page with task info (amount will be calculated from budget)
+              app.navigate('payments-checkout', { 
+                taskId: taskId
+              });
+            } else {
+              showAlert(response.message || 'Không tạo được task', 'error');
+              setSubmitting(false);
+            }
+          } else {
+            // For direct payment, show confirmation dialog
+            const confirmed = await showConfirmDialog({
+              title: 'Xác nhận đăng task',
+              message: 'Vui lòng kiểm tra lại thông tin trước khi đăng task:',
+              details: {
+                'Tiêu đề': payload.title,
+                'Dịch vụ': selectedService?.name || 'N/A',
+                'Ngân sách': `${payload.budget.toLocaleString('vi-VN')} VNĐ`,
+                'Phương thức thanh toán': 'Trực tiếp',
+                'Mô tả': payload.description || 'Không có'
+              },
+              confirmText: 'Xác nhận đăng task',
+              cancelText: 'Hủy'
+            });
+            
+            if (!confirmed) {
+              setSubmitting(false);
+              return;
+            }
+            
+          const response = await api.post('/client/tasks', payload);
+          if (response.success) {
+            showAlert('Tạo task thành công! Chuyển về danh sách...', 'success');
+            setTimeout(() => app.navigate('tasks-list'), 900);
+          } else {
+            showAlert(response.message || 'Không tạo được task', 'error');
+            }
+            setSubmitting(false);
+          }
+        } catch (error) {
+          console.error('Failed to create task', error);
+          showAlert('Lỗi mạng, vui lòng thử lại', 'error');
+          setSubmitting(false);
+        }
+      }
+
+      function showAlert(message, type) {
+        if (!alertBox) return;
+        alertBox.textContent = message;
+        alertBox.className = `alert ${type === 'success' ? 'success' : 'error'}`;
+        alertBox.style.display = 'block';
+      }
+
+      function hideAlert() {
+        if (!alertBox) return;
+        alertBox.style.display = 'none';
+      }
+
+      function setSubmitting(isSubmitting) {
+        if (!submitBtn) return;
+        submitBtn.disabled = isSubmitting;
+        submitBtn.textContent = isSubmitting ? 'Đang tạo task...' : 'Đăng task';
+      }
+
+      function showConfirmDialog({ title, message, details, confirmText = 'Xác nhận', cancelText = 'Hủy' }) {
+        return new Promise((resolve) => {
+          const overlay = document.createElement('div');
+          overlay.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            padding: 20px;
+          `;
+
+          const dialog = document.createElement('div');
+          dialog.style.cssText = `
+            background: white;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+          `;
+
+          const header = document.createElement('div');
+          header.style.cssText = `
+            padding: 20px 24px;
+            border-bottom: 1px solid #e5e7eb;
+          `;
+          header.innerHTML = `<h3 style="margin:0;font-size:18px;font-weight:600;">${title}</h3>`;
+
+          const body = document.createElement('div');
+          body.style.cssText = `padding: 20px 24px;`;
+          
+          if (message) {
+            const msgEl = document.createElement('p');
+            msgEl.style.cssText = `margin:0 0 16px 0;color:#6b7280;`;
+            msgEl.textContent = message;
+            body.appendChild(msgEl);
+          }
+
+          if (details) {
+            const detailsList = document.createElement('div');
+            detailsList.style.cssText = `
+              background: #f9fafb;
+              border-radius: 8px;
+              padding: 16px;
+              margin-bottom: 20px;
+            `;
+            
+            Object.entries(details).forEach(([key, value]) => {
+              const row = document.createElement('div');
+              row.style.cssText = `
+                display: flex;
+                justify-content: space-between;
+                padding: 8px 0;
+                border-bottom: 1px solid #e5e7eb;
+              `;
+              row.innerHTML = `
+                <span style="color:#6b7280;font-weight:500;">${key}:</span>
+                <span style="color:#111827;font-weight:600;text-align:right;max-width:60%;word-break:break-word;">${value}</span>
+              `;
+              detailsList.appendChild(row);
+            });
+            
+            // Remove last border
+            const lastRow = detailsList.lastElementChild;
+            if (lastRow) {
+              lastRow.style.borderBottom = 'none';
+            }
+            
+            body.appendChild(detailsList);
+          }
+
+          const footer = document.createElement('div');
+          footer.style.cssText = `
+            padding: 16px 24px;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+          `;
+
+          const cancelBtn = document.createElement('button');
+          cancelBtn.className = 'tm-btn ghost';
+          cancelBtn.textContent = cancelText;
+          cancelBtn.onclick = () => {
+            document.body.removeChild(overlay);
+            resolve(false);
+          };
+
+          const confirmBtn = document.createElement('button');
+          confirmBtn.className = 'tm-btn primary';
+          confirmBtn.textContent = confirmText;
+          confirmBtn.onclick = () => {
+            document.body.removeChild(overlay);
+            resolve(true);
+          };
+
+          footer.appendChild(cancelBtn);
+          footer.appendChild(confirmBtn);
+
+          dialog.appendChild(header);
+          dialog.appendChild(body);
+          dialog.appendChild(footer);
+          overlay.appendChild(dialog);
+          document.body.appendChild(overlay);
+
+          // Close on overlay click
+          overlay.onclick = (e) => {
+            if (e.target === overlay) {
+              document.body.removeChild(overlay);
+              resolve(false);
+            }
+          };
+        });
+      }
+
+      serviceSelect?.addEventListener('change', onServiceChange);
+      timeOptionSelect?.addEventListener('change', onTimeOptionChange);
+      hoursField?.addEventListener('input', calculateBudget);
+      unitAmountField?.addEventListener('input', calculateBudget);
+      serviceSkillSelect?.addEventListener('change', calculateBudget);
+      scheduledDateField?.addEventListener('change', validateScheduledTime);
+      scheduledTimeField?.addEventListener('change', validateScheduledTime);
+      form?.addEventListener('submit', handleSubmit);
+
+      loadServices();
+
+      return () => {
+        form?.removeEventListener('submit', handleSubmit);
+        serviceSelect?.removeEventListener('change', onServiceChange);
+        timeOptionSelect?.removeEventListener('change', onTimeOptionChange);
+        hoursField?.removeEventListener('input', calculateBudget);
+        unitAmountField?.removeEventListener('input', calculateBudget);
+        serviceSkillSelect?.removeEventListener('change', calculateBudget);
+        scheduledDateField?.removeEventListener('change', validateScheduledTime);
+        scheduledTimeField?.removeEventListener('change', validateScheduledTime);
+      };
+    }
+  });
+</script>

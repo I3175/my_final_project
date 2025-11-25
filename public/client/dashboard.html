@@ -1,0 +1,186 @@
+<section class="view-surface" data-view="dashboard">
+  <div class="tm-card" data-block="hero">
+    <div class="tm-section-header" style="align-items:flex-start;">
+      <div>
+        <p style="margin:0;color:var(--client-muted);">Tổng quan hoạt động</p>
+        <h2 style="margin:6px 0 0;font-size:26px;">Chào mừng trở lại, <span data-dashboard-name>Client</span>!</h2>
+        <p style="margin:10px 0 0;color:var(--client-muted);">Theo dõi trạng thái task, thanh toán và tin nhắn chỉ trên một màn hình.</p>
+      </div>
+      <div class="tm-actions">
+        <button class="tm-btn ghost" data-view-link="workers-search">Tìm người làm</button>
+        <button class="tm-btn primary" data-view-link="tasks-create">+ Đăng việc mới</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tm-grid cols-5" data-dashboard-stats>
+    <div class="tm-stat">
+      <div class="tm-stat-label">Tổng số task</div>
+      <div class="tm-stat-value" data-stat="total">0</div>
+    </div>
+    <div class="tm-stat">
+      <div class="tm-stat-label">Task đang mở</div>
+      <div class="tm-stat-value" data-stat="open">0</div>
+    </div>
+    <div class="tm-stat">
+      <div class="tm-stat-label">Đang thực hiện</div>
+      <div class="tm-stat-value" data-stat="progress">0</div>
+    </div>
+    <div class="tm-stat">
+      <div class="tm-stat-label">Hoàn tất</div>
+      <div class="tm-stat-value" data-stat="completed">0</div>
+    </div>
+    <div class="tm-stat">
+      <div class="tm-stat-label">Tổng ngân sách</div>
+      <div class="tm-stat-value" data-stat="budget">0đ</div>
+    </div>
+  </div>
+
+  <div class="tm-card">
+    <div class="tm-section-header">
+      <h3>Hành động nhanh</h3>
+      <button class="tm-btn ghost" data-view-link="tasks-list">Xem tất cả</button>
+    </div>
+    <div class="tm-actions" style="margin-top:16px;">
+      <a class="tm-action-card" data-view-link="tasks-create">
+        <span class="icon">➕</span>
+        <strong>Đăng việc mới</strong>
+        <small>Tạo task mới và mời worker phù hợp</small>
+      </a>
+      <a class="tm-action-card" data-view-link="tasks-list">
+        <span class="icon">📋</span>
+        <strong>Quản lý task</strong>
+        <small>Xem trạng thái và ứng viên cho từng task</small>
+      </a>
+      <a class="tm-action-card" data-view-link="messages">
+        <span class="icon">💬</span>
+        <strong>Chat với worker</strong>
+        <small>Duy trì trao đổi realtime</small>
+      </a>
+      <a class="tm-action-card" data-view-link="payments-history">
+        <span class="icon">💰</span>
+        <strong>Thanh toán & lịch sử</strong>
+        <small>Theo dõi giao dịch mới nhất</small>
+      </a>
+    </div>
+  </div>
+
+  <div class="tm-card">
+    <div class="tm-section-header">
+      <h3>Task gần đây</h3>
+      <div style="display:flex;gap:10px;">
+        <button class="tm-btn ghost" data-action="refresh-recent">Làm mới</button>
+      </div>
+    </div>
+    <div data-recent-list class="tm-list" style="margin-top:14px;">
+      <div class="loading-state">
+        <div class="spinner" style="border:3px solid rgba(15,23,42,0.1); border-top-color: var(--client-primary); border-radius:50%; width:22px; height:22px; animation: spin 0.9s linear infinite;"></div>
+        <span>Đang tải dữ liệu...</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  ClientViews.register('dashboard', {
+    mount({ root, user }) {
+      if (!root) return;
+
+      const statsMap = {
+        total: root.querySelector('[data-stat="total"]'),
+        open: root.querySelector('[data-stat="open"]'),
+        progress: root.querySelector('[data-stat="progress"]'),
+        completed: root.querySelector('[data-stat="completed"]'),
+        budget: root.querySelector('[data-stat="budget"]')
+      };
+      const recentList = root.querySelector('[data-recent-list]');
+      const refreshBtn = root.querySelector('[data-action="refresh-recent"]');
+      const nameEl = root.querySelector('[data-dashboard-name]');
+
+      if (nameEl) {
+        const displayName = user?.full_name || user?.email?.split('@')[0] || 'Client';
+        nameEl.textContent = displayName;
+      }
+
+      async function loadStats() {
+        try {
+          const response = await api.get('/client/tasks/stats');
+          if (response.success && response.data) {
+            const stats = response.data;
+            statsMap.total.textContent = stats.total_tasks ?? 0;
+            statsMap.open.textContent = stats.open_tasks ?? 0;
+            statsMap.progress.textContent = stats.in_progress_tasks ?? 0;
+            statsMap.completed.textContent = stats.completed_tasks ?? 0;
+            const budget = Number(stats.total_budget_posted ?? 0);
+            statsMap.budget.textContent = budget.toLocaleString('vi-VN') + 'đ';
+          }
+        } catch (error) {
+          console.error('Failed to load dashboard stats', error);
+        }
+      }
+
+      async function loadRecent() {
+        if (!recentList) return;
+        recentList.innerHTML = `
+          <div class="loading-state">
+            <div class="spinner" style="border:3px solid rgba(15,23,42,0.1); border-top-color: var(--client-primary); border-radius:50%; width:20px; height:20px; animation: spin 0.9s linear infinite;"></div>
+            <span>Đang tải dữ liệu...</span>
+          </div>
+        `;
+
+        try {
+          const response = await api.get('/client/tasks?limit=5');
+          const tasks = response.success ? response.data?.tasks || [] : [];
+
+          if (!tasks.length) {
+            recentList.innerHTML = `
+              <div class="empty-state">
+                <p>Chưa có task nào. Bắt đầu bằng cách đăng việc mới!</p>
+                <button class="tm-btn primary" data-view-link="tasks-create">+ Đăng task</button>
+              </div>
+            `;
+            return;
+          }
+
+          recentList.innerHTML = tasks.map(renderTaskCard).join('');
+        } catch (error) {
+          console.error('Failed to load recent tasks', error);
+          recentList.innerHTML = `<div class="empty-state">Không thể tải danh sách task gần đây</div>`;
+        }
+      }
+
+      function renderTaskCard(task) {
+        const statusText = task.status?.replace('_', ' ').toUpperCase();
+        return `
+          <article class="tm-card" style="box-shadow:none;border:1px solid var(--client-border);">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+              <div>
+                <h4 style="margin:0 0 6px;">${task.title}</h4>
+                <p style="margin:0;color:var(--client-muted);font-size:13px;">${task.category_name || 'Không có danh mục'}</p>
+              </div>
+              <span class="tm-pill info">${statusText}</span>
+            </div>
+            <div style="display:flex;gap:18px;margin:14px 0;color:var(--client-muted);font-size:13px;flex-wrap:wrap;">
+              <span>💰 ${Number(task.budget || 0).toLocaleString('vi-VN')}đ</span>
+              ${task.applications_count ? `<span>👥 ${task.applications_count} ứng viên</span>` : ''}
+              <span>📅 ${new Date(task.created_at).toLocaleDateString()}</span>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;">
+              <button class="tm-btn primary" data-view-link="tasks-detail" data-param-id="${task.id}">Quản lý task</button>
+            </div>
+          </article>
+        `;
+      }
+
+      refreshBtn?.addEventListener('click', loadRecent);
+
+      loadStats();
+      loadRecent();
+
+      return () => {
+        refreshBtn?.removeEventListener('click', loadRecent);
+      };
+    }
+  });
+</script>
+

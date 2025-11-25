@@ -1,0 +1,573 @@
+<section class="view-surface" data-view="tasks-detail">
+  <div class="tm-section-header">
+    <button class="tm-btn ghost" data-view-link="tasks-list">← Quay lại task</button>
+    <div>
+      <h2 style="margin:0;">Chi tiết task</h2>
+      <p style="margin:4px 0 0;color:var(--client-muted);">Theo dõi mô tả, tiến độ và ứng viên</p>
+    </div>
+  </div>
+
+  <div class="tm-card" data-task-detail>
+    <div class="loading-state">
+      <div class="spinner" style="border:3px solid rgba(15,23,42,0.1); border-top-color: var(--client-primary); border-radius:50%; width:24px; height:24px; animation: spin 0.9s linear infinite;"></div>
+      <span>Đang tải thông tin task...</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  ClientViews.register('tasks-detail', {
+    mount({ root, params }) {
+      if (!root) return;
+      const container = root.querySelector('[data-task-detail]');
+      const taskId = params?.id || new URLSearchParams(window.location.search).get('id');
+      if (!taskId) {
+        renderEmpty('Không tìm thấy task nào được chọn');
+        return;
+      }
+
+      let paymentData = null;
+      let cachedTask = null;
+      let isConfirmingRelease = false;
+
+      async function loadTask() {
+        if (!container) return;
+        container.innerHTML = `
+          <div class="loading-state">
+            <div class="spinner" style="border:3px solid rgba(15,23,42,0.1); border-top-color: var(--client-primary); border-radius:50%; width:22px; height:22px; animation: spin 0.9s linear infinite;"></div>
+            <span>Đang tải thông tin task...</span>
+          </div>
+        `;
+        try {
+          const response = await api.get(`/client/tasks/${taskId}`);
+          if (response.success && response.data?.task) {
+            const task = response.data.task;
+            cachedTask = task;
+            
+            // Debug: log assignment data
+            console.log('Task assignment:', task.assignment);
+            if (task.assignment) {
+              console.log('worker_confirmed:', task.assignment.worker_confirmed, typeof task.assignment.worker_confirmed);
+              console.log('client_confirmed:', task.assignment.client_confirmed, typeof task.assignment.client_confirmed);
+            }
+            
+            // Load payment info if task is pending payment
+            if (task.status === 'pending_payment' && task.payment_method === 'app') {
+              try {
+                const paymentResponse = await api.get(`/client/tasks/${taskId}/payment`);
+                if (paymentResponse.success && paymentResponse.data) {
+                  paymentData = paymentResponse.data;
+                }
+              } catch (err) {
+                console.error('Failed to load payment', err);
+              }
+            }
+            
+            renderTask(task, response.data.applications || []);
+            setTimeout(attachMessageButtons, 0);
+          } else {
+            renderEmpty(response.message || 'Không tìm thấy task này');
+          }
+        } catch (error) {
+          console.error('Failed to load task detail', error);
+          renderEmpty('Không thể tải chi tiết task');
+        }
+      }
+
+      function formatCurrency(value) {
+        return Number(value || 0).toLocaleString('vi-VN') + 'đ';
+      }
+
+      function renderCheckoutSection(task, payment) {
+        if (!payment || !payment.payment) return '';
+        
+        const p = payment.payment;
+        const isHourly = task.pricing_type === 'hourly';
+        const unitLabel = isHourly ? 'giờ' : 'kg';
+        const unitValue = isHourly ? (task.hours || 0) : (task.unit_amount || 0);
+        const totalBudget = Number(task.budget || 0);
+        // Calculate unit price from budget / unit value
+        const unitPrice = unitValue > 0 ? Math.round(totalBudget / unitValue) : (task.service_price || 0);
+        const platformFee = Number(p.platformFee || 0);
+        const finalAmount = Number(p.amount || 0);
+        // Use transfer content (TASK-{taskId}) as transaction code
+        const transactionCode = payment.qrCode?.transferContent || `TASK-${task.id}`;
+
+        return `
+          <div class="tm-card" style="border:2px solid var(--client-primary);background:linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);margin-bottom:24px;">
+            <div style="text-align:center;margin-bottom:20px;">
+              <h3 style="margin:0;color:var(--client-primary);">Thanh toán task</h3>
+              <p style="margin:4px 0 0;color:var(--client-muted);font-size:14px;">Mã giao dịch: <strong style="font-family:monospace;">${transactionCode}</strong></p>
+            </div>
+            
+            <div style="background:white;border-radius:8px;padding:20px;margin-bottom:16px;border:1px solid var(--client-border);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #e5e7eb;">
+                <div>
+                  <p style="margin:0;color:var(--client-muted);font-size:13px;">Dịch vụ</p>
+                  <strong style="font-size:16px;">${task.service_name || 'Dịch vụ'}</strong>
+                </div>
+              </div>
+              
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <span style="color:var(--client-muted);">Giá ${isHourly ? '1 giờ' : '1 kg'}:</span>
+                <strong>${formatCurrency(unitPrice)}</strong>
+              </div>
+              
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <span style="color:var(--client-muted);">Số ${unitLabel}:</span>
+                <strong>${unitValue} ${unitLabel}</strong>
+              </div>
+              
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-top:12px;border-top:1px solid #e5e7eb;">
+                <span style="color:var(--client-muted);font-size:14px;">Tổng ngân sách:</span>
+                <strong style="font-size:18px;color:var(--client-primary);">${formatCurrency(totalBudget)}</strong>
+              </div>
+              
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:12px;background:#fff3cd;border-radius:6px;">
+                <span style="color:#856404;font-size:14px;">Phí nền tảng (10%):</span>
+                <strong style="color:#856404;">-${formatCurrency(platformFee)}</strong>
+              </div>
+              
+              <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:2px solid var(--client-primary);">
+                <span style="font-size:16px;font-weight:600;">Còn lại:</span>
+                <strong style="font-size:20px;color:var(--client-primary);">${formatCurrency(finalAmount)}</strong>
+              </div>
+            </div>
+            
+            <div style="text-align:center;">
+              <a href="#" data-view-link="payments-checkout" data-params='${JSON.stringify({taskId: task.id})}' class="tm-btn primary" style="display:inline-block;">Xem mã QR thanh toán</a>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAssignmentSection(task) {
+        const assignment = task.assignment;
+        if (!assignment) return '';
+
+        // Convert to numbers for comparison (database stores as INTEGER 0/1)
+        const workerConfirmed = Number(assignment.worker_confirmed) === 1;
+        const clientConfirmed = Number(assignment.client_confirmed) === 1;
+
+        const workerStatus = workerConfirmed
+          ? clientConfirmed
+            ? '✅ Đã xác nhận & thanh toán'
+            : '⚠️ Worker đã xác nhận hoàn tất, chờ bạn duyệt'
+          : 'Đang thực hiện';
+
+        const paymentStatus =
+          task.payment?.status === 'completed'
+            ? `Đã chuyển ${formatCurrency(task.payment.amount)}${
+                task.payment.paid_at ? ` - ${new Date(task.payment.paid_at).toLocaleString()}` : ''
+              }`
+            : 'Chưa thanh toán';
+
+        const canConfirmRelease = workerConfirmed && !clientConfirmed;
+        const taskAmount = task.payment?.amount || assignment.agreed_price || task.budget || 0;
+        const platformFee = task.payment?.platform_fee || (taskAmount * 0.1);
+        const workerAmount = taskAmount - platformFee;
+
+        return `
+          <div class="tm-card" style="border:1px solid var(--client-border);box-shadow:none;">
+            <div class="tm-section-header" style="align-items:flex-start;">
+              <div>
+                <h3 style="margin:0;">Worker đang phụ trách</h3>
+                <p style="margin:4px 0;color:var(--client-muted);">Theo dõi tiến độ và xác nhận bàn giao</p>
+              </div>
+              ${
+                canConfirmRelease
+                  ? `<button class="tm-btn primary" data-action="confirm-completion" data-task-id="${task.id}">✅ Đồng ý hoàn thành & chuyển tiền</button>`
+                  : ''
+              }
+            </div>
+            ${
+              canConfirmRelease
+                ? `<div style="margin-top:16px;padding:16px;background:#fff3cd;border:1px solid #ffc107;border-radius:8px;">
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+                      <strong style="color:#856404;">⚠️ Worker đã xác nhận hoàn thành công việc</strong>
+                    </div>
+                    <p style="margin:0 0 12px;color:#856404;font-size:14px;">Vui lòng xem xét và xác nhận để chuyển tiền cho worker. Sau khi bạn đồng ý:</p>
+                    <div style="display:flex;flex-direction:column;gap:8px;font-size:14px;">
+                      <div style="display:flex;justify-content:space-between;">
+                        <span style="color:#856404;">Worker sẽ nhận:</span>
+                        <strong style="color:#28a745;">${formatCurrency(workerAmount)} (90%)</strong>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;">
+                        <span style="color:#856404;">Hoa hồng nền tảng:</span>
+                        <strong style="color:#dc3545;">${formatCurrency(platformFee)} (10%)</strong>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid rgba(133,100,4,0.2);">
+                        <span style="color:#856404;font-weight:600;">Tổng thanh toán:</span>
+                        <strong style="color:#856404;">${formatCurrency(taskAmount)}</strong>
+                      </div>
+                    </div>
+                  </div>`
+                : ''
+            }
+            <div style="display:flex;gap:20px;flex-wrap:wrap;">
+              <div style="display:flex;gap:12px;align-items:center;">
+                <div class="client-avatar" style="background:var(--client-primary);">
+                  ${(assignment.worker_name?.[0] || '?').toUpperCase()}
+                </div>
+                <div>
+                  <strong>${assignment.worker_name || 'Worker'}</strong>
+                  <div style="font-size:13px;color:var(--client-muted);">${assignment.worker_email || ''}</div>
+                  ${assignment.worker_phone ? `<div style="font-size:13px;color:var(--client-muted);">📞 ${assignment.worker_phone}</div>` : ''}
+                </div>
+              </div>
+              <div style="flex:1;min-width:220px;">
+                <div style="color:var(--client-muted);font-size:13px;">Trạng thái</div>
+                <strong>${workerStatus}</strong>
+                <div style="margin-top:8px;color:var(--client-muted);font-size:13px;">Thanh toán: ${paymentStatus}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderEvidenceSection(task) {
+        const startImages = Array.isArray(task.start_images) ? task.start_images : [];
+        const completionImages = Array.isArray(task.completion_images) ? task.completion_images : [];
+        if (!startImages.length && !completionImages.length) return '';
+
+        const renderImageGroup = (images, title) => {
+          if (!images.length) return '';
+          return `
+            <div style="flex:1;min-width:280px;">
+              <h4 style="margin:0 0 8px;">${title}</h4>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                ${images
+                  .map(
+                    (img) => `
+                      <div style="width:120px;height:120px;border-radius:12px;overflow:hidden;border:1px solid var(--client-border);">
+                        <img src="${img}" alt="${title}" style="width:100%;height:100%;object-fit:cover;" loading="lazy" />
+                      </div>
+                    `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          `;
+        };
+
+        return `
+          <div class="tm-card" style="border:1px solid var(--client-border);box-shadow:none;">
+            <div class="tm-section-header" style="align-items:flex-start;">
+              <div>
+                <h3 style="margin:0;">Bằng chứng thực hiện</h3>
+                <p style="margin:4px 0;color:var(--client-muted);font-size:13px;">So sánh ảnh worker gửi khi bắt đầu và hoàn tất task.</p>
+              </div>
+            </div>
+            <div style="display:flex;gap:20px;flex-wrap:wrap;">
+              ${renderImageGroup(startImages, 'Ảnh khi bắt đầu')}
+              ${renderImageGroup(completionImages, 'Ảnh hoàn thành')}
+            </div>
+          </div>
+        `;
+      }
+
+      function buildTimeline(task) {
+        const assignment = task.assignment || {};
+        const timeline = [];
+
+        if (task.created_at) {
+          timeline.push({
+            label: 'Client đăng task',
+            at: task.created_at,
+            status: 'info'
+          });
+        }
+
+        if (assignment.assigned_at) {
+          timeline.push({
+            label: 'Giao task cho worker',
+            at: assignment.assigned_at,
+            status: 'info'
+          });
+        }
+
+        if (assignment.started_at) {
+          timeline.push({
+            label: 'Worker bắt đầu thực hiện',
+            at: assignment.started_at,
+            status: 'primary'
+          });
+        }
+
+        if (assignment.worker_confirmed && assignment.completed_at) {
+          timeline.push({
+            label: 'Worker xác nhận hoàn tất',
+            at: assignment.completed_at,
+            status: 'success'
+          });
+        }
+
+        if (assignment.client_confirmed) {
+          timeline.push({
+            label: 'Client xác nhận bàn giao',
+            at: assignment.completed_at || task.updated_at,
+            status: 'success'
+          });
+        }
+
+        if (task.payment?.status === 'completed') {
+          timeline.push({
+            label: 'Thanh toán cho worker',
+            at: task.payment.paid_at,
+            status: 'success'
+          });
+        }
+
+        return timeline.sort((a, b) => new Date(a.at || 0) - new Date(b.at || 0));
+      }
+
+      function renderTimelineSection(task) {
+        const timeline = buildTimeline(task);
+        if (!timeline.length) return '';
+
+        return `
+          <div class="tm-card" style="border:1px solid var(--client-border);box-shadow:none;">
+            <h3>Tiến trình task</h3>
+            <div class="timeline" style="margin-top:12px;">
+              ${timeline
+                .map(
+                  (item) => `
+                    <div class="timeline-item">
+                      <strong>${item.label}</strong>
+                      <div class="timeline-date">${item.at ? new Date(item.at).toLocaleString() : ''}</div>
+                    </div>
+                  `
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderTask(task, applications) {
+        const badgeClass =
+          task.status === 'completed'
+            ? 'success'
+            : task.status === 'in_progress'
+            ? 'warning'
+            : task.status === 'cancelled'
+            ? 'danger'
+            : 'info';
+
+        const skills = Array.isArray(task.required_skills)
+          ? task.required_skills.map((skill) => `<span class="tag-chip">${skill}</span>`).join('')
+          : '';
+
+        const applicationsHtml = applications.length
+          ? applications
+              .map(
+                (app) => `
+              <article class="tm-card" data-application data-app-id="${app.id}" data-worker-id="${app.worker_id}" style="border:1px solid var(--client-border);">
+                <div class="tm-section-header">
+                  <div style="display:flex;align-items:center;gap:14px;">
+                    <div class="client-avatar" style="background:var(--client-primary);">${(app.worker_name?.[0] || '?').toUpperCase()}</div>
+                    <div>
+                      <strong>${app.worker_name || 'Worker'}</strong>
+                      <div style="font-size:13px;color:var(--client-muted);">
+                        ⭐ ${app.worker_rating ? Number(app.worker_rating).toFixed(1) : 'New'} · Ứng tuyển ngày ${new Date(app.applied_at).toLocaleDateString()}
+                      </div>
+                    </div>
+                  </div>
+                  <span class="tm-pill info">${app.status?.toUpperCase() || 'PENDING'}</span>
+                </div>
+                <div style="margin:16px 0;color:var(--client-muted);">${app.cover_letter || 'Ứng viên chưa gửi mô tả'}</div>
+                <div class="tm-actions" style="gap:10px;flex-wrap:wrap;">
+                  <div data-message-slot="${app.worker_id}"></div>
+                  ${
+                    task.status === 'open'
+                      ? `
+                        <button class="tm-btn primary" data-action="accept-application" data-app-id="${app.id}">Chấp nhận</button>
+                        <button class="tm-btn ghost" data-action="reject-application" data-app-id="${app.id}">Từ chối</button>
+                      `
+                      : ''
+                  }
+                </div>
+              </article>
+            `
+              )
+              .join('')
+          : `<div class="empty-state">Chưa có ứng viên nào. Chia sẻ link task để thu hút thêm!</div>`;
+
+        const checkoutSection = (task.status === 'pending_payment' && task.payment_method === 'app' && paymentData) 
+          ? renderCheckoutSection(task, paymentData)
+          : '';
+
+        container.innerHTML = `
+          <div class="tm-section-header" style="align-items:flex-start;">
+            <div>
+              <h2 style="margin:0;">${task.title}</h2>
+              <p style="margin:6px 0;color:var(--client-muted);">${task.category_name || 'Không có danh mục'}</p>
+            </div>
+            <span class="tm-pill ${badgeClass}">${task.status.replace('_', ' ').toUpperCase()}</span>
+          </div>
+
+          ${renderAssignmentSection(task)}
+          ${checkoutSection}
+
+          <div class="tm-grid cols-3" style="margin:20px 0;">
+            <div class="tm-card" style="border:1px solid var(--client-border);box-shadow:none;">
+              <p style="margin:0;color:var(--client-muted);font-size:13px;">Ngân sách</p>
+              <h3 style="margin:8px 0 0;">${formatCurrency(task.budget)}</h3>
+            </div>
+            <div class="tm-card" style="border:1px solid var(--client-border);box-shadow:none;">
+              <p style="margin:0;color:var(--client-muted);font-size:13px;">Địa điểm</p>
+              <h3 style="margin:8px 0 0;">${task.location || 'Không xác định'}</h3>
+            </div>
+            <div class="tm-card" style="border:1px solid var(--client-border);box-shadow:none;">
+              <p style="margin:0;color:var(--client-muted);font-size:13px;">Deadline</p>
+              <h3 style="margin:8px 0 0;">${task.deadline ? new Date(task.deadline).toLocaleString() : 'Chưa đặt'}</h3>
+            </div>
+          </div>
+
+          <div class="tm-card" style="border:1px solid var(--client-border);box-shadow:none;">
+            <h3>Mô tả</h3>
+            <p style="white-space:pre-wrap;color:var(--client-muted);">${task.description || 'Chưa cập nhật mô tả.'}</p>
+            ${skills ? `<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">${skills}</div>` : ''}
+          </div>
+
+          ${renderEvidenceSection(task)}
+          ${renderTimelineSection(task)}
+
+          ${task.assignment 
+            ? `
+              <div class="tm-section-header" style="margin-top:24px;">
+                <h3>Người nhận</h3>
+                <button class="tm-btn ghost" data-action="refresh-task">Làm mới</button>
+              </div>
+              <div class="tm-card" style="border:1px solid var(--client-border);">
+                <div style="display:flex;align-items:center;gap:14px;">
+                  <div class="client-avatar" style="background:var(--client-primary);">${(task.assignment.worker_name?.[0] || '?').toUpperCase()}</div>
+                  <div>
+                    <strong>${task.assignment.worker_name || 'Worker'}</strong>
+                    <div style="font-size:13px;color:var(--client-muted);">
+                      ${task.assignment.worker_email || ''}
+                      ${task.assignment.worker_phone ? ` · 📞 ${task.assignment.worker_phone}` : ''}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `
+            : `
+              <div class="tm-section-header" style="margin-top:24px;">
+                <h3>Ứng viên (${applications.length})</h3>
+                <button class="tm-btn ghost" data-action="refresh-task">Làm mới</button>
+              </div>
+              <div class="applications-list" data-applications>${applicationsHtml}</div>
+            `
+          }
+        `;
+      }
+
+      function renderEmpty(message) {
+        if (!container) return;
+        container.innerHTML = `<div class="empty-state">${message}</div>`;
+      }
+
+      async function acceptApplication(applicationId) {
+        if (!applicationId) return;
+        if (!confirm('Chấp nhận ứng viên này? Task sẽ được giao.')) return;
+        try {
+          const response = await api.post(`/client/tasks/${taskId}/applications/${applicationId}/accept`);
+          if (response.success) {
+            utils.toast('Đã chấp nhận ứng viên', 'success');
+            loadTask();
+          } else {
+            utils.toast(response.message || 'Không thể chấp nhận', 'error');
+          }
+        } catch (error) {
+          utils.toast('Lỗi mạng, thử lại sau', 'error');
+        }
+      }
+
+      async function rejectApplication(applicationId) {
+        if (!applicationId) return;
+        if (!confirm('Từ chối ứng viên này?')) return;
+        try {
+          const response = await api.post(`/client/tasks/${taskId}/applications/${applicationId}/reject`);
+          if (response.success) {
+            utils.toast('Đã từ chối ứng viên', 'success');
+            loadTask();
+          } else {
+            utils.toast(response.message || 'Không thể từ chối', 'error');
+          }
+        } catch (error) {
+          utils.toast('Lỗi mạng, thử lại sau', 'error');
+        }
+      }
+
+      async function confirmCompletionRelease() {
+        if (isConfirmingRelease) return;
+        const actionBtn = root.querySelector('[data-action="confirm-completion"]');
+        if (!actionBtn) return;
+        actionBtn?.setAttribute('disabled', 'true');
+        isConfirmingRelease = true;
+
+        try {
+          if (!cachedTask) {
+            throw new Error('Task chưa sẵn sàng để xác nhận.');
+          }
+          const paymentMethod = cachedTask?.payment?.payment_method || cachedTask?.payment_method || 'app';
+          const response = await api.post(`/client/tasks/${taskId}/confirm-completion`, {
+            payment_method: paymentMethod
+          });
+          if (response.success) {
+            utils.toast('Đã xác nhận bàn giao và chuyển tiền cho worker.', 'success');
+            await loadTask();
+          } else {
+            utils.toast(response.message || 'Không thể xác nhận hoàn thành.', 'error');
+            actionBtn?.removeAttribute('disabled');
+          }
+        } catch (error) {
+          utils.toast(error.message || 'Không thể xác nhận hoàn thành.', 'error');
+          actionBtn?.removeAttribute('disabled');
+        } finally {
+          isConfirmingRelease = false;
+        }
+      }
+
+      function attachMessageButtons() {
+        root.querySelectorAll('[data-application]').forEach((card) => {
+          const workerId = card.dataset.workerId;
+          const slot = card.querySelector(`[data-message-slot="${workerId}"]`);
+          if (!slot || slot.childElementCount > 0 || !window.ClientChatActions) return;
+          const workerName = card.querySelector('strong')?.textContent?.trim() || 'Worker';
+          const button = ClientChatActions.createButton({
+            recipientId: workerId,
+            recipientName: workerName,
+            taskId,
+            className: 'tm-btn ghost'
+          });
+          if (button) slot.appendChild(button);
+        });
+      }
+
+      function handleAction(event) {
+        const actionBtn = event.target.closest('[data-action]');
+        if (!actionBtn) return;
+        const action = actionBtn.dataset.action;
+        if (action === 'accept-application') {
+          acceptApplication(actionBtn.dataset.appId);
+        } else if (action === 'reject-application') {
+          rejectApplication(actionBtn.dataset.appId);
+        } else if (action === 'refresh-task') {
+          loadTask();
+        } else if (action === 'confirm-completion') {
+          confirmCompletionRelease();
+        }
+      }
+
+      root.addEventListener('click', handleAction);
+      loadTask();
+
+      return () => {
+        root.removeEventListener('click', handleAction);
+      };
+    }
+  });
+</script>
+

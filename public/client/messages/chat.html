@@ -1,0 +1,112 @@
+<section class="view-surface chat-view" data-view="messages">
+  <div class="tm-card chat-card">
+    <div class="client-chat-layout">
+      <aside class="client-chat-sidebar">
+        <div class="client-chat-sidebar-header">
+          <div>
+            <p class="chat-eyebrow">Tin nhắn</p>
+            <h3>Hội thoại</h3>
+          </div>
+          <label class="chat-search">
+            <span>🔍</span>
+            <input
+              type="text"
+              class="message-search"
+              placeholder="Tìm hội thoại..."
+              oninput="searchConversations(this.value)"
+            />
+          </label>
+        </div>
+        <div id="conversationsList" class="client-conversation-list">
+          <div class="chat-empty-state">
+            <div class="chat-empty-icon">💬</div>
+            <p>Chưa có hội thoại</p>
+          </div>
+        </div>
+      </aside>
+
+      <main class="client-chat-main">
+        <div id="emptyState" class="chat-empty-state">
+          <div class="chat-empty-icon">💬</div>
+          <strong>Chọn một hội thoại để bắt đầu</strong>
+          <p>Gửi tin nhắn đến người làm ngay khi bạn tìm thấy phù hợp.</p>
+        </div>
+
+        <div id="activeChat" class="client-chat-thread" hidden>
+          <div class="client-chat-header">
+            <div class="client-avatar client-chat-avatar" id="chatAvatar">U</div>
+            <div>
+              <strong id="chatName">Loading...</strong>
+              <span class="client-chat-status" id="chatStatus">Offline</span>
+            </div>
+          </div>
+          <div class="messages-container" id="messagesContainer"></div>
+          <div id="typingIndicator" class="typing-indicator" hidden>Đang nhập...</div>
+          <div class="client-chat-composer">
+            <textarea
+              id="messageInput"
+              class="message-input"
+              rows="1"
+              placeholder="Nhập tin nhắn..."
+            ></textarea>
+            <button id="sendBtn" class="tm-btn primary chat-send" disabled>
+              <span>➤</span>
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</section>
+
+<script src="/assets/js/chat-client.js"></script>
+<script>
+  window.searchConversations = function(query) {
+    document.querySelectorAll('.conversation-item').forEach((item) => {
+      const name = item.querySelector('.conversation-name span')?.textContent?.toLowerCase() || '';
+      const preview = item.querySelector('.conversation-preview')?.textContent?.toLowerCase() || '';
+      const match = name.includes(query.toLowerCase()) || preview.includes(query.toLowerCase());
+      item.style.display = match ? 'flex' : 'none';
+    });
+  };
+
+  ClientViews.register('messages', {
+    mount({ params }) {
+      if (!Auth.requireAuth(['client'])) {
+        return;
+      }
+      const mountChat = () => {
+        if (window.mountClientChat) {
+          window.mountClientChat();
+        }
+      };
+      mountChat();
+      if (window.clientChatApp && typeof window.clientChatApp.loadConversations === 'function') {
+        window.clientChatApp.loadConversations();
+      }
+
+      const intent =
+        (window.ClientChatActions && window.ClientChatActions.consumeIntent
+          ? window.ClientChatActions.consumeIntent()
+          : null) ||
+        (params?.recipientId
+          ? {
+              recipientId: parseInt(params.recipientId, 10),
+              taskId: params.taskId ? parseInt(params.taskId, 10) : null
+            }
+          : null);
+
+      if (intent?.recipientId && window.clientChatApp) {
+        const openConversation = () =>
+          window.clientChatApp.openConversation(intent.recipientId, intent.taskId || null);
+        if (typeof window.clientChatApp.whenReady === 'function') {
+          window.clientChatApp.whenReady(openConversation);
+        } else {
+          setTimeout(openConversation, 200);
+        }
+      }
+    }
+  });
+</script>
+
+

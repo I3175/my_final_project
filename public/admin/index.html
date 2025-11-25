@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - TaskMaster</title>
+  <link rel="stylesheet" href="/assets/css/admin-shell.css">
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="sidebar-head">
+        <div class="admin-logo">
+          <span class="logo-icon">🎯</span>
+          <span class="logo-text">TaskMaster</span>
+        </div>
+        <button class="sidebar-toggle" data-sidebar-toggle aria-label="Thu gọn menu" aria-expanded="true"></button>
+      </div>
+
+      <div class="sidebar-section">
+        <button class="sidebar-link active" data-view-target="dashboard" data-src="/admin/dashboard.html">
+          <span class="icon">📊</span>
+          <span class="label">Dashboard</span>
+        </button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Quản lý</div>
+        <button class="sidebar-link" data-view-target="tasks" data-src="/admin/tasks.html">
+          <span class="icon">📋</span>
+          <span class="label">Tasks</span>
+        </button>
+        <button class="sidebar-link" data-view-target="users" data-src="/admin/users.html">
+          <span class="icon">👥</span>
+          <span class="label">Users</span>
+        </button>
+        <button class="sidebar-link" data-view-target="categories" data-src="/admin/categories.html">
+          <span class="icon">📁</span>
+          <span class="label">Categories</span>
+        </button>
+        <button class="sidebar-link" data-view-target="applications" data-src="/admin/applications.html">
+          <span class="icon">📝</span>
+          <span class="label">Applications</span>
+        </button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Tài chính</div>
+        <button class="sidebar-link" data-view-target="payments" data-src="/admin/payments.html">
+          <span class="icon">💰</span>
+          <span class="label">Payments</span>
+        </button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Nội dung</div>
+        <button class="sidebar-link" data-view-target="reviews" data-src="/admin/reviews.html">
+          <span class="icon">⭐</span>
+          <span class="label">Reviews</span>
+        </button>
+        <button class="sidebar-link" data-view-target="notifications" data-src="/admin/notifications.html">
+          <span class="icon">🔔</span>
+          <span class="label">Notifications</span>
+        </button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Hệ thống</div>
+        <button class="sidebar-link" data-view-target="realtime" data-src="/admin/realtime.html">
+          <span class="icon">🌐</span>
+          <span class="label">Realtime</span>
+        </button>
+      </div>
+
+      <div class="sidebar-section" style="margin-top: auto; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.1);">
+        <div class="session-info" id="sessionInfo">
+          <div id="sessionTime">Session active</div>
+          <div id="sessionExpiry" style="font-size:9px;"></div>
+        </div>
+      </div>
+
+      <button class="logout-btn" data-action="logout">
+        <span class="icon">🚪</span>
+        <span class="label">Đăng xuất</span>
+      </button>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-header">
+        <div class="admin-greeting">
+          <p>Admin Panel</p>
+          <h1>Xin chào, <span data-user-name>Admin</span> 👋</h1>
+        </div>
+
+        <div class="admin-toolbar">
+          <div class="session-status active" id="topbarSessionStatus">
+            <span id="sessionStatusText">Session Active</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="admin-content">
+        <div id="viewContainer">
+          <section class="view-surface">
+            <div style="background:white;padding:40px;border-radius:12px;text-align:center;">
+              <div class="spinner" style="margin:0 auto 16px;"></div>
+              <p>Đang tải bảng điều khiển...</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="view-loading-overlay">
+    <div class="view-loading-box">
+      <div class="spinner"></div>
+      <span>Đang chuyển màn hình...</span>
+    </div>
+  </div>
+
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/auth.js"></script>
+  <script src="/assets/js/utils.js"></script>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script src="/assets/js/realtime.js"></script>
+  <script src="/assets/js/admin-shell.js"></script>
+</body>
+</html>

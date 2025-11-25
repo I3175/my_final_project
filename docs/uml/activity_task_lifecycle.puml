@@ -1,0 +1,64 @@
+@startuml Activity Diagram - Task Lifecycle
+
+start
+
+:Client tạo Task;
+:Status = 'open';
+
+:Worker xem Task;
+
+:Worker ứng tuyển;
+
+:Status = 'waiting';
+
+:Client xem Applications;
+
+if (Client chấp nhận Application?) then (Yes)
+  :Status = 'accepted';
+  :Tạo Task Assignment;
+  
+  :Worker xem Task;
+  
+  :Worker bắt đầu Task;
+  :Status = 'in_progress';
+  
+  :Worker cập nhật tiến độ;
+  
+  :Worker xác nhận hoàn thành;
+  :worker_confirmed = 1;
+  
+  :Client xác nhận hoàn thành;
+  :client_confirmed = 1;
+  
+  :Status = 'completed';
+  
+  if (Payment Method?) then (App)
+    :Kiểm tra balance Client;
+    if (Đủ tiền?) then (Yes)
+      :Trừ tiền từ balance;
+      :Tạo Payment;
+      :Cập nhật Worker Wallet;
+      :Tạo Transactions;
+    else (No)
+      :Yêu cầu nạp tiền;
+      stop
+    endif
+  else (Offline)
+    :Client xác nhận thanh toán;
+    :Tạo Payment record;
+    :Cập nhật Worker Wallet;
+  endif
+  
+  :Đánh giá;
+  :End;
+  
+else (No)
+  :Status = 'rejected';
+  :Application bị từ chối;
+  stop
+endif
+
+stop
+
+@enduml
+

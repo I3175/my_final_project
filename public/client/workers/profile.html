@@ -1,0 +1,150 @@
+<section class="view-surface" data-view="workers-profile">
+  <div class="tm-section-header">
+    <div>
+      <p style="margin:0;color:var(--client-muted);">Hồ sơ worker</p>
+      <h2 style="margin:6px 0;">Thông tin chi tiết</h2>
+    </div>
+    <button class="tm-btn ghost" data-view-link="workers-search">← Quay lại danh sách</button>
+  </div>
+
+  <div class="tm-card" data-worker-profile>
+    <div class="loading-state">
+      <div class="spinner" style="border:3px solid rgba(15,23,42,0.1); border-top-color: var(--client-primary); border-radius:50%; width:24px; height:24px; animation: spin 0.9s linear infinite;"></div>
+      <span>Đang tải hồ sơ worker...</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  ClientViews.register('workers-profile', {
+    mount({ root, params }) {
+      if (!root) return;
+      const container = root.querySelector('[data-worker-profile]');
+      const workerId = params?.id || new URLSearchParams(window.location.search).get('id');
+
+      if (!workerId) {
+        container.innerHTML = '<div class="empty-state">Không tìm thấy worker phù hợp.</div>';
+        return;
+      }
+
+      async function loadProfile() {
+        container.innerHTML = `
+          <div class="loading-state">
+            <div class="spinner" style="border:3px solid rgba(15,23,42,0.1); border-top-color: var(--client-primary); border-radius:50%; width:24px; height:24px; animation: spin 0.9s linear infinite;"></div>
+            <span>Đang tải hồ sơ worker...</span>
+          </div>
+        `;
+        try {
+          const response = await api.get(`/client/workers/${workerId}`);
+          if (!response.success) throw new Error(response.message || 'API error');
+          renderProfile(response.data || {});
+          setTimeout(() => attachChatButton(response.data), 50);
+        } catch (error) {
+          console.error('Failed to load worker profile', error);
+          container.innerHTML = '<div class="empty-state">Không thể tải hồ sơ worker</div>';
+        }
+      }
+
+      function renderProfile(worker) {
+        const initials = (worker.full_name || 'W')
+          .split(' ')
+          .map((part) => part[0])
+          .join('')
+          .slice(0, 2)
+          .toUpperCase();
+        const rating = Number(worker.average_rating || 0).toFixed(1);
+
+        container.innerHTML = `
+          <div class="tm-section-header" style="align-items:flex-start;">
+            <div style="display:flex;gap:16px;">
+              <div class="client-avatar" style="width:80px;height:80px;font-size:26px;">${initials}</div>
+              <div>
+                <h2 style="margin:0;">${worker.full_name || 'Worker'}</h2>
+                <p style="margin:4px 0;color:var(--client-muted);">${worker.title || 'Chuyên gia tự do'}</p>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;color:var(--client-muted);font-size:13px;">
+                  <span>⭐ ${rating} (${worker.total_reviews || 0} đánh giá)</span>
+                  <span>✅ ${worker.completed_tasks || 0} task</span>
+                  <span>${worker.availability === 'available' ? '🟢 Sẵn sàng nhận việc' : '🟡 Đang bận'}</span>
+                </div>
+              </div>
+            </div>
+            <div class="tm-actions" style="gap:10px;">
+              <button class="tm-btn ghost" data-view-link="tasks-create">Đăng task phù hợp</button>
+              <div id="workerChatButton"></div>
+            </div>
+          </div>
+
+          <div class="tm-grid cols-4" style="margin-top:20px;">
+            <div class="tm-stat">
+              <div class="tm-stat-label">Tỷ lệ thành công</div>
+              <div class="tm-stat-value">${worker.success_rate || 0}%</div>
+            </div>
+            <div class="tm-stat">
+              <div class="tm-stat-label">Đơn giá / giờ</div>
+              <div class="tm-stat-value">${formatCurrency(worker.hourly_rate || 0)}</div>
+            </div>
+            <div class="tm-stat">
+              <div class="tm-stat-label">Thu nhập ghi nhận</div>
+              <div class="tm-stat-value">${formatCurrency(worker.total_earned || 0)}</div>
+            </div>
+            <div class="tm-stat">
+              <div class="tm-stat-label">Gia nhập</div>
+              <div class="tm-stat-value">${worker.created_at ? new Date(worker.created_at).getFullYear() : '—'}</div>
+            </div>
+          </div>
+
+          ${
+            worker.skills && worker.skills.length
+              ? `<div class="tm-card" style="margin-top:20px;border:1px solid var(--client-border);box-shadow:none;">
+                  <h3>Kỹ năng nổi bật</h3>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                    ${worker.skills.map((skill) => `<span class="tag-chip">${skill}</span>`).join('')}
+                  </div>
+                </div>`
+              : ''
+          }
+
+          <div class="tm-grid cols-2" style="margin-top:20px;">
+            <div class="tm-card" style="border:1px solid var(--client-border);box-shadow:none;">
+              <h3>Giới thiệu</h3>
+              <p style="color:var(--client-muted);margin-top:8px;white-space:pre-wrap;">
+                ${worker.bio || 'Worker chưa cập nhật mô tả chi tiết.'}
+              </p>
+            </div>
+            <div class="tm-card" style="border:1px solid var(--client-border);box-shadow:none;">
+              <h3>Thông tin liên hệ</h3>
+              <div style="display:flex;flex-direction:column;gap:8px;color:var(--client-muted);margin-top:8px;">
+                <span>Email: <strong>${worker.email || '—'}</strong></span>
+                <span>Điện thoại: <strong>${worker.phone || '—'}</strong></span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function attachChatButton(worker) {
+        const slot = document.getElementById('workerChatButton');
+        if (!slot || !window.ClientChatActions) return;
+        slot.innerHTML = '';
+        const btn = ClientChatActions.createButton({
+          recipientId: worker.id,
+          recipientName: worker.full_name || 'Worker',
+          className: 'tm-btn primary'
+        });
+        if (btn) slot.appendChild(btn);
+      }
+
+      function formatCurrency(value) {
+        return Number(value || 0).toLocaleString('vi-VN') + 'đ';
+      }
+
+      loadProfile();
+
+      return () => {
+        const slot = document.getElementById('workerChatButton');
+        if (slot) slot.innerHTML = '';
+      };
+    }
+  });
+</script>
+

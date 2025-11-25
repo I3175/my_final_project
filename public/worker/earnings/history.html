@@ -1,0 +1,172 @@
+<section class="worker-surface" data-view="earnings-history">
+  <div class="worker-card">
+    <div class="worker-section-header">
+      <h2 style="margin:0;">Giao dịch ví</h2>
+      <select data-filter="tx" class="tm-input" style="max-width:200px;">
+        <option value="">Tất cả loại</option>
+        <option value="deposit">Nạp tiền</option>
+        <option value="fee">Khấu trừ phí</option>
+      </select>
+    </div>
+    <div data-transaction-table style="margin-top:16px;">
+      <div class="loading-state">
+        <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:20px;height:20px;animation:spin 0.9s linear infinite;"></div>
+        <span>Đang tải giao dịch...</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="worker-card">
+    <div class="worker-section-header">
+      <h2 style="margin:0;">Lịch sử nhận task</h2>
+      <select data-filter="payments" class="tm-input" style="max-width:220px;">
+        <option value="">Tất cả trạng thái</option>
+        <option value="completed">Đã hoàn tất</option>
+        <option value="pending">Chờ khách xác nhận</option>
+      </select>
+    </div>
+    <div data-payment-table style="margin-top:16px;">
+      <div class="loading-state">
+        <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:20px;height:20px;animation:spin 0.9s linear infinite;"></div>
+        <span>Đang tải lịch sử task...</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  WorkerViews.register('earnings-history', {
+    mount({ root }) {
+      if (!root) return;
+
+      const txFilter = root.querySelector('[data-filter="tx"]');
+      const paymentFilter = root.querySelector('[data-filter="payments"]');
+      const txTable = root.querySelector('[data-transaction-table]');
+      const paymentTable = root.querySelector('[data-payment-table]');
+
+      const currency = (value) => Number(value || 0).toLocaleString('vi-VN') + 'đ';
+      const formatDate = (value) => (value ? new Date(value).toLocaleString('vi-VN') : '-');
+
+      async function loadTransactions() {
+        const type = txFilter?.value ? `?type=${txFilter.value}` : '';
+        txTable.innerHTML = `
+          <div class="loading-state">
+            <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:20px;height:20px;animation:spin 0.9s linear infinite;"></div>
+            <span>Đang tải giao dịch...</span>
+          </div>
+        `;
+        try {
+          const response = await api.get(`/worker/wallet/transactions${type}`);
+          renderTransactions(response.data?.items || []);
+        } catch (error) {
+          txTable.innerHTML = `<p class="empty">${error.message || 'Không thể tải giao dịch'}</p>`;
+        }
+      }
+
+      function renderTransactions(items) {
+        if (!items.length) {
+          txTable.innerHTML = '<p class="empty">Chưa có giao dịch nào.</p>';
+          return;
+        }
+
+        const rows = items
+          .map(
+            (item) => `
+            <tr>
+              <td><span class="worker-pill info">${item.type}</span></td>
+              <td>${item.description || '-'}</td>
+              <td>${currency(item.amount)}</td>
+              <td>${currency(item.balance_after)}</td>
+              <td>${formatDate(item.created_at)}</td>
+            </tr>
+          `
+          )
+          .join('');
+
+        txTable.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Loại</th>
+                <th>Mô tả</th>
+                <th>Số tiền</th>
+                <th>Số dư sau</th>
+                <th>Thời gian</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
+
+      async function loadPayments() {
+        const status = paymentFilter?.value ? `?status=${paymentFilter.value}` : '';
+        paymentTable.innerHTML = `
+          <div class="loading-state">
+            <div class="spinner" style="border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;width:20px;height:20px;animation:spin 0.9s linear infinite;"></div>
+            <span>Đang tải lịch sử task...</span>
+          </div>
+        `;
+        try {
+          const response = await api.get(`/worker/payments${status}`);
+          renderPayments(response.data?.items || []);
+        } catch (error) {
+          paymentTable.innerHTML = `<p class="empty">${error.message || 'Không thể tải lịch sử task'}</p>`;
+        }
+      }
+
+      function renderPayments(items) {
+        if (!items.length) {
+          paymentTable.innerHTML = '<p class="empty">Chưa có task nào.</p>';
+          return;
+        }
+
+        const rows = items
+          .map(
+            (item) => `
+            <tr>
+              <td>#${item.task_id}</td>
+              <td>
+                <strong>${item.task_title || 'Task không tên'}</strong>
+                <div>${item.client_name || ''}</div>
+              </td>
+              <td>${currency(item.amount)}</td>
+              <td>${currency(item.platform_fee)}</td>
+              <td>${formatDate(item.paid_at)}</td>
+              <td><span class="worker-pill ${item.status === 'completed' ? 'success' : 'info'}">${item.status}</span></td>
+            </tr>
+          `
+          )
+          .join('');
+
+        paymentTable.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>Thông tin</th>
+                <th>Giá trị</th>
+                <th>Phí nền tảng</th>
+                <th>Thanh toán lúc</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
+
+      txFilter?.addEventListener('change', loadTransactions);
+      paymentFilter?.addEventListener('change', loadPayments);
+
+      loadTransactions();
+      loadPayments();
+
+      return () => {
+        txFilter?.removeEventListener('change', loadTransactions);
+        paymentFilter?.removeEventListener('change', loadPayments);
+      };
+    }
+  });
+</script>
+

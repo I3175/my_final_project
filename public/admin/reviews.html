@@ -1,0 +1,334 @@
+<section class="view-surface" data-view="reviews">
+  <div style="max-width:1400px;margin:0 auto;padding:24px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;flex-wrap:wrap;gap:15px;">
+      <div>
+        <h2 style="color:#333;font-size:28px;font-weight:700;margin:0 0 8px;">Review Moderation</h2>
+        <p style="color:#666;font-size:14px;margin:0;">Review disputes, hide sensitive content, and keep the marketplace healthy</p>
+      </div>
+      <button onclick="loadReviews()" style="padding:10px 18px;border:1px solid #e1e8ed;border-radius:8px;background:transparent;color:#333;cursor:pointer;font-weight:500;font-size:14px;">↻ Refresh</button>
+    </div>
+
+    <div id="alert" style="display:none;padding:12px 16px;border-radius:8px;margin-bottom:20px;font-weight:500;"></div>
+
+    <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.08);margin-bottom:25px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;">
+        <div>
+          <label for="reviewerType" style="font-size:13px;color:#555;margin-bottom:6px;display:block;font-weight:500;">Reviewer Type</label>
+          <select id="reviewerType" style="width:100%;padding:10px;border:2px solid #e1e8ed;border-radius:8px;font-size:14px;">
+            <option value="">All</option>
+            <option value="client">Client</option>
+            <option value="worker">Worker</option>
+          </select>
+        </div>
+        <div>
+          <label for="revieweeType" style="font-size:13px;color:#555;margin-bottom:6px;display:block;font-weight:500;">Reviewee Type</label>
+          <select id="revieweeType" style="width:100%;padding:10px;border:2px solid #e1e8ed;border-radius:8px;font-size:14px;">
+            <option value="">All</option>
+            <option value="client">Client</option>
+            <option value="worker">Worker</option>
+          </select>
+        </div>
+        <div>
+          <label for="ratingFilter" style="font-size:13px;color:#555;margin-bottom:6px;display:block;font-weight:500;">Rating</label>
+          <select id="ratingFilter" style="width:100%;padding:10px;border:2px solid #e1e8ed;border-radius:8px;font-size:14px;">
+            <option value="">Any</option>
+            <option value="5">5 - Excellent</option>
+            <option value="4">4 - Good</option>
+            <option value="3">3 - Average</option>
+            <option value="2">2 - Poor</option>
+            <option value="1">1 - Terrible</option>
+          </select>
+        </div>
+        <div>
+          <label for="visibilityFilter" style="font-size:13px;color:#555;margin-bottom:6px;display:block;font-weight:500;">Visibility</label>
+          <select id="visibilityFilter" style="width:100%;padding:10px;border:2px solid #e1e8ed;border-radius:8px;font-size:14px;">
+            <option value="">All</option>
+            <option value="1">Public</option>
+            <option value="0">Hidden</option>
+          </select>
+        </div>
+        <div>
+          <label for="taskFilter" style="font-size:13px;color:#555;margin-bottom:6px;display:block;font-weight:500;">Task ID</label>
+          <input type="number" id="taskFilter" placeholder="e.g., 101" style="width:100%;padding:10px;border:2px solid #e1e8ed;border-radius:8px;font-size:14px;">
+        </div>
+      </div>
+      <div style="margin-top:15px;display:flex;gap:12px;">
+        <button onclick="loadReviews()" style="padding:10px 18px;border:none;border-radius:8px;background:#667eea;color:white;cursor:pointer;font-weight:500;font-size:14px;box-shadow:0 2px 8px rgba(102,126,234,0.3);">Apply Filters</button>
+        <button onclick="resetFilters()" style="padding:10px 18px;border:1px solid #e1e8ed;border-radius:8px;background:transparent;color:#333;cursor:pointer;font-weight:500;font-size:14px;">Clear</button>
+      </div>
+    </div>
+
+    <div style="background:white;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.08);overflow-x:auto;margin-bottom:20px;" id="reviewsTable">
+      <div style="text-align:center;padding:40px;color:#666;">Loading reviews...</div>
+    </div>
+    <div style="display:flex;justify-content:center;gap:10px;margin:25px 0;flex-wrap:wrap;" id="pagination"></div>
+  </div>
+
+  <div id="reviewModal" style="position:fixed;inset:0;background:rgba(0,0,0,0.4);display:none;align-items:center;justify-content:center;z-index:100;padding:20px;">
+    <div style="background:white;border-radius:12px;padding:25px;width:min(600px,95%);max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;padding-bottom:15px;border-bottom:1px solid #e1e8ed;">
+        <h3 style="color:#333;font-size:20px;font-weight:600;margin:0;">Review Details</h3>
+        <button onclick="closeModal()" style="background:none;border:none;font-size:28px;cursor:pointer;color:#666;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:6px;">×</button>
+      </div>
+      <div id="modalContent">
+        <div style="text-align:center;padding:40px;color:#666;">Loading...</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  (() => {
+    const API_URL = window.API_BASE_URL || 'http://localhost:3000/api';
+    const token = window.Auth?.getToken() || localStorage.getItem('token');
+    const limit = 15;
+    let currentPage = 1;
+    let currentReviews = [];
+
+    function showAlert(message, type = 'success') {
+      const alert = document.getElementById('alert');
+      alert.textContent = message;
+      alert.style.display = 'block';
+      if (type === 'success') {
+        alert.style.background = '#d4edda';
+        alert.style.color = '#155724';
+        alert.style.border = '1px solid #c3e6cb';
+      } else {
+        alert.style.background = '#f8d7da';
+        alert.style.color = '#721c24';
+        alert.style.border = '1px solid #f5c6cb';
+      }
+      setTimeout(() => { alert.style.display = 'none'; }, 4000);
+    }
+
+    window.loadReviews = async function(page = 1) {
+      currentPage = page;
+      const container = document.getElementById('reviewsTable');
+      container.innerHTML = '<div style="text-align:center;padding:40px;color:#666;">Loading reviews...</div>';
+
+      const params = new URLSearchParams({
+        page,
+        limit
+      });
+
+      const reviewerType = document.getElementById('reviewerType').value;
+      const revieweeType = document.getElementById('revieweeType').value;
+      const rating = document.getElementById('ratingFilter').value;
+      const visibility = document.getElementById('visibilityFilter').value;
+      const taskId = document.getElementById('taskFilter').value;
+
+      if (reviewerType) params.append('reviewerType', reviewerType);
+      if (revieweeType) params.append('revieweeType', revieweeType);
+      if (rating) params.append('rating', rating);
+      if (visibility) params.append('isPublic', visibility);
+      if (taskId) params.append('taskId', taskId);
+
+      try {
+        const response = await fetch(`${API_URL}/admin/reviews?${params}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+
+        if (data.success && data.data.reviews.length) {
+          currentReviews = data.data.reviews;
+          renderTable(data.data.reviews);
+          renderPagination(data.data.pagination);
+        } else {
+          container.innerHTML = '<div style="text-align:center;padding:40px;color:#666;">No reviews found</div>';
+          document.getElementById('pagination').innerHTML = '';
+        }
+      } catch (error) {
+        console.error('Failed to load reviews', error);
+        container.innerHTML = '<div style="text-align:center;padding:40px;color:#666;">Unable to load reviews</div>';
+      }
+    };
+
+    function getBadgeStyle(type) {
+      const styles = {
+        client: 'background:#e3f2fd;color:#1976d2;',
+        worker: 'background:#f3e5f5;color:#7b1fa2;',
+        public: 'background:#e8f5e9;color:#2e7d32;',
+        hidden: 'background:#ffebee;color:#c62828;'
+      };
+      return styles[type] || 'background:#f5f5f5;color:#666;';
+    }
+
+    function renderTable(reviews) {
+      const container = document.getElementById('reviewsTable');
+      container.innerHTML = `
+        <table style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr style="background:#f5f7fa;">
+              <th style="padding:14px 16px;text-align:left;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;">ID</th>
+              <th style="padding:14px 16px;text-align:left;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;">Task</th>
+              <th style="padding:14px 16px;text-align:left;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;">Rating</th>
+              <th style="padding:14px 16px;text-align:left;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;">Reviewer</th>
+              <th style="padding:14px 16px;text-align:left;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;">Reviewee</th>
+              <th style="padding:14px 16px;text-align:left;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;">Visibility</th>
+              <th style="padding:14px 16px;text-align:left;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;">Created</th>
+              <th style="padding:14px 16px;text-align:left;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${reviews.map(review => `
+              <tr style="transition:background 0.2s;">
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;">#${review.id}</td>
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;">${review.task_title || 'Untitled task'}</td>
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;color:#f1c40f;font-weight:bold;font-size:16px;">⭐ ${review.rating.toFixed(1)}</td>
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;">
+                  ${review.reviewer_name || 'N/A'}
+                  <span style="padding:6px 12px;border-radius:16px;font-size:12px;font-weight:600;display:inline-block;margin-left:6px;${getBadgeStyle(review.reviewer_type)}">${review.reviewer_type}</span>
+                </td>
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;">
+                  ${review.reviewee_name || 'N/A'}
+                  <span style="padding:6px 12px;border-radius:16px;font-size:12px;font-weight:600;display:inline-block;margin-left:6px;${getBadgeStyle(review.reviewee_type)}">${review.reviewee_type}</span>
+                </td>
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;">
+                  <span style="padding:6px 12px;border-radius:16px;font-size:12px;font-weight:600;display:inline-block;${getBadgeStyle(review.is_public ? 'public' : 'hidden')}">
+                    ${review.is_public ? 'PUBLIC' : 'HIDDEN'}
+                  </span>
+                </td>
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;">${new Date(review.created_at).toLocaleDateString()}</td>
+                <td style="padding:14px 16px;border-bottom:1px solid #f0f2f5;">
+                  <button onclick="viewReview(${review.id})" style="background:none;border:none;color:#667eea;cursor:pointer;margin-right:8px;padding:4px 8px;border-radius:4px;font-size:13px;font-weight:500;">View</button>
+                  <button onclick="toggleVisibility(${review.id}, ${review.is_public ? 0 : 1})" style="background:none;border:none;color:#667eea;cursor:pointer;margin-right:8px;padding:4px 8px;border-radius:4px;font-size:13px;font-weight:500;">
+                    ${review.is_public ? 'Hide' : 'Publish'}
+                  </button>
+                  <button onclick="deleteReview(${review.id})" style="background:none;border:none;color:#ff4757;cursor:pointer;padding:4px 8px;border-radius:4px;font-size:13px;font-weight:500;">Delete</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderPagination(pagination) {
+      const container = document.getElementById('pagination');
+      const { page, totalPages } = pagination;
+
+      if (totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+      }
+
+      let html = `<button onclick="loadReviews(${page - 1})" ${page === 1 ? 'disabled' : ''} style="padding:8px 12px;border:1px solid #e1e8ed;border-radius:6px;background:white;cursor:pointer;font-size:14px;min-width:40px;${page === 1 ? 'opacity:0.5;cursor:not-allowed;' : ''}">Prev</button>`;
+
+      for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || (i >= page - 2 && i <= page + 2)) {
+          const isActive = i === page;
+          html += `<button onclick="loadReviews(${i})" style="padding:8px 12px;border:1px solid ${isActive ? '#667eea' : '#e1e8ed'};background:${isActive ? '#667eea' : 'white'};color:${isActive ? 'white' : '#333'};border-radius:6px;cursor:pointer;font-size:14px;min-width:40px;box-shadow:${isActive ? '0 2px 8px rgba(102, 126, 234, 0.3)' : 'none'};">${i}</button>`;
+        } else if (i === page - 3 || i === page + 3) {
+          html += '<button disabled style="padding:8px 12px;border:1px solid #e1e8ed;border-radius:6px;background:white;opacity:0.5;cursor:not-allowed;font-size:14px;min-width:40px;">...</button>';
+        }
+      }
+
+      html += `<button onclick="loadReviews(${page + 1})" ${page === totalPages ? 'disabled' : ''} style="padding:8px 12px;border:1px solid #e1e8ed;border-radius:6px;background:white;cursor:pointer;font-size:14px;min-width:40px;${page === totalPages ? 'opacity:0.5;cursor:not-allowed;' : ''}">Next</button>`;
+      container.innerHTML = html;
+    }
+
+    window.resetFilters = function() {
+      document.getElementById('reviewerType').value = '';
+      document.getElementById('revieweeType').value = '';
+      document.getElementById('ratingFilter').value = '';
+      document.getElementById('visibilityFilter').value = '';
+      document.getElementById('taskFilter').value = '';
+      loadReviews();
+    };
+
+    window.viewReview = function(id) {
+      const review = currentReviews.find(r => r.id === id);
+      if (!review) return;
+
+      const modal = document.getElementById('reviewModal');
+      const content = document.getElementById('modalContent');
+
+      content.innerHTML = `
+        <p style="color:#666;">Task: <strong>${review.task_title || 'N/A'}</strong></p>
+        <p style="margin-top:8px;">Rating: <span style="color:#f1c40f;font-weight:bold;font-size:16px;">⭐ ${review.rating.toFixed(1)}</span></p>
+        <p style="margin-top:15px;color:#666;">Comment:</p>
+        <p style="background:#f8f9ff;padding:15px;border-radius:8px;color:#333;">
+          ${review.comment || 'No comment provided.'}
+        </p>
+        ${review.tags && review.tags.length ? `
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+            ${review.tags.map(tag => `<span style="background:#eef2ff;color:#4c51bf;padding:4px 10px;border-radius:999px;font-size:12px;">${tag}</span>`).join('')}
+          </div>
+        ` : ''}
+        <p style="margin-top:15px;color:#666;">Created at ${new Date(review.created_at).toLocaleString()}</p>
+      `;
+
+      modal.style.display = 'flex';
+    };
+
+    window.closeModal = function() {
+      document.getElementById('reviewModal').style.display = 'none';
+    };
+
+    document.getElementById('reviewModal').addEventListener('click', (e) => {
+      if (e.target.id === 'reviewModal') {
+        closeModal();
+      }
+    });
+
+    window.toggleVisibility = async function(reviewId, isPublic) {
+      if (!confirm(isPublic ? 'Publish this review?' : 'Hide this review?')) return;
+
+      try {
+        const response = await fetch(`${API_URL}/admin/reviews/${reviewId}/moderate`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ is_public: Boolean(isPublic) })
+        });
+        const data = await response.json();
+
+        if (data.success) {
+          showAlert('Review updated successfully', 'success');
+          loadReviews(currentPage);
+        } else {
+          showAlert(data.message || 'Failed to update review', 'error');
+        }
+      } catch (error) {
+        console.error('Failed to update review', error);
+        showAlert('Unable to update review', 'error');
+      }
+    };
+
+    window.deleteReview = async function(reviewId) {
+      if (!confirm('Delete this review permanently?')) return;
+
+      try {
+        const response = await fetch(`${API_URL}/admin/reviews/${reviewId}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+
+        if (data.success) {
+          showAlert('Review deleted', 'success');
+          loadReviews(currentPage);
+        } else {
+          showAlert(data.message || 'Failed to delete review', 'error');
+        }
+      } catch (error) {
+        console.error('Failed to delete review', error);
+        showAlert('Unable to delete review', 'error');
+      }
+    };
+
+    if (typeof AdminViews !== 'undefined') {
+      AdminViews.register('reviews', {
+        async mount({ root, app, user }) {
+          loadReviews();
+          return null;
+        }
+      });
+    } else {
+      loadReviews();
+    }
+  })();
+</script>
+

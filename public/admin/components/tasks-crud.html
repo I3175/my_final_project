@@ -1,0 +1,345 @@
+<!-- Tasks CRUD Component -->
+<div class="crud-container">
+  <div class="crud-header">
+    <div>
+      <h3>Task Management</h3>
+      <p style="color:#666;margin-top:4px;">Manage all tasks in the system</p>
+    </div>
+    <button class="btn-primary" onclick="openTaskModal('create')">
+      ➕ Create Task
+    </button>
+  </div>
+
+  <div class="stats-bar" style="margin:24px 0;">
+    <div class="stat-item">
+      <div class="value" id="totalTasks">0</div>
+      <div class="label">Total</div>
+    </div>
+    <div class="stat-item">
+      <div class="value" id="openTasks">0</div>
+      <div class="label">Open</div>
+    </div>
+    <div class="stat-item">
+      <div class="value" id="inProgressTasks">0</div>
+      <div class="label">In Progress</div>
+    </div>
+    <div class="stat-item">
+      <div class="value" id="completedTasks">0</div>
+      <div class="label">Completed</div>
+    </div>
+  </div>
+
+  <div class="filters-bar">
+    <input type="text" id="taskSearch" placeholder="Search tasks..." style="flex:1;padding:10px;border:2px solid #e1e8ed;border-radius:8px;">
+    <select id="taskStatusFilter" style="padding:10px;border:2px solid #e1e8ed;border-radius:8px;">
+      <option value="">All Status</option>
+      <option value="open">Open</option>
+      <option value="accepted">Accepted</option>
+      <option value="in_progress">In Progress</option>
+      <option value="completed">Completed</option>
+      <option value="cancelled">Cancelled</option>
+      <option value="disputed">Disputed</option>
+    </select>
+    <button class="btn-secondary" onclick="loadTasks()">Filter</button>
+    <button class="btn-secondary" onclick="resetTaskFilters()">Reset</button>
+  </div>
+
+  <div class="table-container" style="margin-top:20px;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Title</th>
+          <th>Client</th>
+          <th>Budget</th>
+          <th>Status</th>
+          <th>Applications</th>
+          <th>Created</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tasksTableBody">
+        <tr><td colspan="8" style="text-align:center;padding:40px;">Loading tasks...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination" id="tasksPagination"></div>
+</div>
+
+<style>
+  .crud-container {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  }
+
+  .crud-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 16px;
+  }
+
+  .stat-item {
+    background: #f5f7fa;
+    padding: 16px;
+    border-radius: 8px;
+    text-align: center;
+  }
+
+  .stat-item .value {
+    font-size: 24px;
+    font-weight: bold;
+    color: #667eea;
+  }
+
+  .stat-item .label {
+    font-size: 12px;
+    color: #666;
+    margin-top: 4px;
+  }
+
+  .filters-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .btn-primary {
+    padding: 10px 20px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .btn-secondary {
+    padding: 10px 16px;
+    background: white;
+    color: #667eea;
+    border: 2px solid #667eea;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .data-table th {
+    padding: 12px;
+    text-align: left;
+    background: #f5f7fa;
+    font-weight: 600;
+    color: #333;
+    border-bottom: 2px solid #e1e8ed;
+  }
+
+  .data-table td {
+    padding: 12px;
+    border-bottom: 1px solid #e1e8ed;
+  }
+
+  .data-table tr:hover {
+    background: #f5f7fa;
+  }
+
+  .status-badge {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-block;
+  }
+
+  .status-open { background: #e3f2fd; color: #1976d2; }
+  .status-accepted { background: #fff3e0; color: #f57c00; }
+  .status-in_progress { background: #fce4ec; color: #c2185b; }
+  .status-completed { background: #e8f5e9; color: #388e3c; }
+  .status-cancelled { background: #ffebee; color: #d32f2f; }
+  .status-disputed { background: #fff3e0; color: #f57c00; }
+
+  .btn-action {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    margin-right: 4px;
+  }
+
+  .btn-view { background: #667eea; color: white; }
+  .btn-edit { background: #ffa502; color: white; }
+  .btn-delete { background: #ef5350; color: white; }
+
+  .pagination {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .pagination button {
+    padding: 8px 12px;
+    border: 1px solid #e1e8ed;
+    background: white;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .pagination button.active {
+    background: #667eea;
+    color: white;
+    border-color: #667eea;
+  }
+</style>
+
+<script>
+  let currentTaskPage = 1;
+  const taskLimit = 20;
+
+  async function loadTasks(page = 1) {
+    currentTaskPage = page;
+    const tbody = document.getElementById('tasksTableBody');
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;">Loading...</td></tr>';
+
+    const params = new URLSearchParams();
+    params.append('page', page);
+    params.append('limit', taskLimit);
+    
+    const status = document.getElementById('taskStatusFilter')?.value;
+    const search = document.getElementById('taskSearch')?.value;
+    if (status) params.append('status', status);
+    if (search) params.append('search', search);
+
+    try {
+      const response = await fetch(`${API_URL}/admin/tasks?${params}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+
+      if (data.success && data.data.tasks.length > 0) {
+        tbody.innerHTML = data.data.tasks.map(task => `
+          <tr>
+            <td>#${task.id}</td>
+            <td><strong>${task.title}</strong></td>
+            <td>${task.client_name || task.client_email}</td>
+            <td>$${task.budget}</td>
+            <td><span class="status-badge status-${task.status}">${task.status.toUpperCase()}</span></td>
+            <td>${task.applications_count || 0}</td>
+            <td>${new Date(task.created_at).toLocaleDateString()}</td>
+            <td>
+              <button class="btn-action btn-view" onclick="viewTask(${task.id})">View</button>
+              <button class="btn-action btn-edit" onclick="editTask(${task.id})">Edit</button>
+              <button class="btn-action btn-delete" onclick="deleteTask(${task.id})">Delete</button>
+            </td>
+          </tr>
+        `).join('');
+        
+        renderTaskPagination(data.data.pagination);
+        loadTaskStats();
+      } else {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;">No tasks found</td></tr>';
+      }
+    } catch (error) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:#dc2626;">Error loading tasks</td></tr>';
+    }
+  }
+
+  async function loadTaskStats() {
+    try {
+      const response = await fetch(`${API_URL}/admin/stats`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      
+      if (data.success) {
+        const stats = data.data.tasks;
+        document.getElementById('totalTasks').textContent = stats.total_tasks || 0;
+        document.getElementById('openTasks').textContent = stats.open_tasks || 0;
+        document.getElementById('completedTasks').textContent = stats.completed_tasks || 0;
+      }
+    } catch (error) {
+      console.error('Error loading stats:', error);
+    }
+  }
+
+  function renderTaskPagination(pagination) {
+    const container = document.getElementById('tasksPagination');
+    if (!pagination || pagination.totalPages <= 1) {
+      container.innerHTML = '';
+      return;
+    }
+
+    let html = '';
+    if (pagination.page > 1) {
+      html += `<button onclick="loadTasks(${pagination.page - 1})">‹ Prev</button>`;
+    }
+    
+    for (let i = 1; i <= pagination.totalPages; i++) {
+      if (i === 1 || i === pagination.totalPages || (i >= pagination.page - 2 && i <= pagination.page + 2)) {
+        html += `<button class="${i === pagination.page ? 'active' : ''}" onclick="loadTasks(${i})">${i}</button>`;
+      }
+    }
+    
+    if (pagination.page < pagination.totalPages) {
+      html += `<button onclick="loadTasks(${pagination.page + 1})">Next ›</button>`;
+    }
+    
+    container.innerHTML = html;
+  }
+
+  function resetTaskFilters() {
+    document.getElementById('taskSearch').value = '';
+    document.getElementById('taskStatusFilter').value = '';
+    loadTasks(1);
+  }
+
+  function viewTask(id) {
+    alert('View task: ' + id);
+  }
+
+  function editTask(id) {
+    alert('Edit task: ' + id);
+  }
+
+  async function deleteTask(id) {
+    if (!confirm('Delete this task?')) return;
+    
+    try {
+      const response = await fetch(`${API_URL}/admin/tasks/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      
+      if (data.success) {
+        loadTasks(currentTaskPage);
+      } else {
+        alert(data.message || 'Failed to delete');
+      }
+    } catch (error) {
+      alert('Error deleting task');
+    }
+  }
+
+  function openTaskModal(action, taskId = null) {
+    alert(`${action} task modal - coming soon`);
+  }
+
+  // Load on init
+  loadTasks();
+  loadTaskStats();
+</script>
+

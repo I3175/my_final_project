@@ -1,0 +1,105 @@
+<section class="worker-surface" data-view="profile-skills">
+  <div class="worker-card">
+    <div class="worker-section-header" style="align-items:flex-start;">
+      <div>
+        <p style="margin:0;color:var(--worker-shell-muted);">Kỹ năng & chuyên môn</p>
+        <h2 style="margin:6px 0;">Chọn kỹ năng để nhận gợi ý task phù hợp</h2>
+        <p style="margin:8px 0 0;color:var(--worker-shell-muted);font-size:14px;">
+          TaskMaster sẽ ưu tiên hiển thị các task tương ứng với kỹ năng bạn chọn.
+        </p>
+      </div>
+    </div>
+    <div class="catalog" data-catalog style="margin-top:24px;"></div>
+    <div class="actions" style="margin-top:20px;display:flex;gap:12px;align-items:center;">
+      <span class="status-text" data-status></span>
+      <button class="worker-btn primary" data-action="save">Lưu danh sách kỹ năng</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  WorkerViews.register('profile-skills', {
+    mount({ root }) {
+      if (!root) return;
+      const catalogEl = root.querySelector('[data-catalog]');
+      const statusEl = root.querySelector('[data-status]');
+      const saveBtn = root.querySelector('[data-action="save"]');
+      const selected = new Set();
+
+      function setStatus(message, type = 'info') {
+        if (!statusEl) return;
+        statusEl.textContent = message;
+        statusEl.className = `status-text ${type === 'error' ? 'error' : type === 'success' ? 'success' : ''}`;
+      }
+
+      function renderCatalog(catalog = []) {
+        catalogEl.innerHTML = '';
+        catalog.forEach((category) => {
+          const container = document.createElement('div');
+          container.className = 'category';
+          container.innerHTML = `<h2>${category.name}</h2>`;
+
+          (category.skills || []).forEach((skill) => {
+            const row = document.createElement('label');
+            row.className = 'skill-item';
+            row.innerHTML = `
+              <input type="checkbox" value="${skill.id}" ${selected.has(skill.id) ? 'checked' : ''} />
+              <span>${skill.name}</span>
+            `;
+            row.querySelector('input').addEventListener('change', (event) => {
+              const skillId = parseInt(event.target.value, 10);
+              if (event.target.checked) {
+                selected.add(skillId);
+              } else {
+                selected.delete(skillId);
+              }
+              setStatus(`Bạn đã chọn ${selected.size} kỹ năng`);
+            });
+            container.appendChild(row);
+          });
+
+          if (!category.skills?.length) {
+            const empty = document.createElement('p');
+            empty.textContent = 'Chưa có kỹ năng nào trong danh mục này.';
+            empty.style.color = '#94a3b8';
+            container.appendChild(empty);
+          }
+
+          catalogEl.appendChild(container);
+        });
+      }
+
+      async function loadData() {
+        try {
+          setStatus('Đang tải danh sách kỹ năng...');
+          const [catalogRes, skillsRes] = await Promise.all([
+            api.get('/worker/profile/skills/catalog'),
+            api.get('/worker/profile/skills')
+          ]);
+          (skillsRes.data || []).forEach((skill) => selected.add(skill.id));
+          renderCatalog(catalogRes.data || []);
+          setStatus(`Bạn đã chọn ${selected.size} kỹ năng`);
+        } catch (error) {
+          setStatus(error.message || 'Không thể tải kỹ năng', 'error');
+        }
+      }
+
+      async function saveSkills() {
+        try {
+          setStatus('Đang lưu...');
+          const skills = Array.from(selected);
+          await api.put('/worker/profile/skills', { skills });
+          setStatus('Đã cập nhật kỹ năng', 'success');
+        } catch (error) {
+          setStatus(error.message || 'Không thể lưu kỹ năng', 'error');
+        }
+      }
+
+      saveBtn?.addEventListener('click', saveSkills);
+      loadData();
+
+      return () => saveBtn?.removeEventListener('click', saveSkills);
+    }
+  });
+</script>
+

@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - TaskMaster</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+      background-size: 50px 50px;
+      animation: moveBackground 20s linear infinite;
+    }
+
+    @keyframes moveBackground {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(50px, 50px); }
+    }
+
+    .container {
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      max-width: 500px;
+      width: 100%;
+      padding: 48px;
+      position: relative;
+      z-index: 1;
+      backdrop-filter: blur(10px);
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .logo h1 {
+      color: #667eea;
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+
+    .logo p {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .user-type-selector {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 30px;
+    }
+
+    .type-option {
+      flex: 1;
+      padding: 20px;
+      border: 2px solid #e1e8ed;
+      border-radius: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .type-option:hover {
+      border-color: #667eea;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+    }
+
+    .type-option.selected {
+      border-color: #667eea;
+      background: #f0f4ff;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .type-option.selected::after {
+      content: '✓';
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      background: #667eea;
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .type-option .icon {
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+
+    .type-option .title {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 5px;
+    }
+
+    .type-option .desc {
+      font-size: 12px;
+      color: #666;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #333;
+      font-weight: 500;
+    }
+
+    .input-wrapper {
+      position: relative;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      padding-right: 45px;
+      border: 2px solid #e1e8ed;
+      border-radius: 10px;
+      font-size: 15px;
+      transition: all 0.3s ease;
+      background: #fafbfc;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+      background: white;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    input.error {
+      border-color: #dc3545;
+    }
+
+    input.success {
+      border-color: #28a745;
+    }
+
+    .password-toggle {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #666;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.3s;
+    }
+
+    .password-toggle:hover {
+      color: #667eea;
+    }
+
+    .password-toggle svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .field-error {
+      color: #dc3545;
+      font-size: 12px;
+      margin-top: 4px;
+      display: none;
+    }
+
+    .field-error.show {
+      display: block;
+    }
+
+    .password-strength {
+      margin-top: 8px;
+      height: 4px;
+      background: #e1e8ed;
+      border-radius: 2px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .password-strength.show {
+      display: block;
+    }
+
+    .password-strength-bar {
+      height: 100%;
+      width: 0%;
+      transition: all 0.3s ease;
+      border-radius: 2px;
+    }
+
+    .password-strength-bar.weak {
+      width: 33%;
+      background: #dc3545;
+    }
+
+    .password-strength-bar.medium {
+      width: 66%;
+      background: #ffc107;
+    }
+
+    .password-strength-bar.strong {
+      width: 100%;
+      background: #28a745;
+    }
+
+    .password-strength-text {
+      font-size: 12px;
+      margin-top: 4px;
+      color: #666;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      position: relative;
+    }
+
+    .btn:disabled::after {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      top: 50%;
+      left: 50%;
+      margin-left: -8px;
+      margin-top: -8px;
+      border: 2px solid #ffffff;
+      border-radius: 50%;
+      border-top-color: transparent;
+      animation: spinner 0.6s linear infinite;
+    }
+
+    @keyframes spinner {
+      to { transform: rotate(360deg); }
+    }
+
+    .alert {
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      display: none;
+      font-size: 14px;
+      animation: slideDown 0.3s ease;
+      position: relative;
+      padding-left: 44px;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .alert::before {
+      content: '';
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 20px;
+      height: 20px;
+    }
+
+    .alert.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+
+    .alert.success::before {
+      content: '✓';
+      color: #155724;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .alert.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+
+    .alert.error::before {
+      content: '✕';
+      color: #721c24;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .links {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .links a {
+      color: #667eea;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .links a:hover {
+      text-decoration: underline;
+    }
+
+    /* Responsive Styles */
+    @media (max-width: 768px) {
+      body {
+        padding: 16px;
+      }
+
+      .container {
+        padding: 32px 24px;
+        border-radius: 16px;
+        max-width: 100%;
+      }
+
+      .logo h1 {
+        font-size: 28px;
+      }
+
+      .logo p {
+        font-size: 13px;
+      }
+
+      .user-type-selector {
+        flex-direction: column;
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+
+      .type-option {
+        padding: 16px;
+      }
+
+      .type-option .icon {
+        font-size: 28px;
+        margin-bottom: 8px;
+      }
+
+      .type-option .title {
+        font-size: 15px;
+      }
+
+      .type-option .desc {
+        font-size: 11px;
+      }
+
+      .form-group {
+        margin-bottom: 18px;
+      }
+
+      input {
+        padding: 12px 14px;
+        padding-right: 40px;
+        font-size: 16px; /* Prevent zoom on iOS */
+      }
+
+      .btn {
+        padding: 14px;
+        font-size: 15px;
+      }
+
+      .password-strength {
+        margin-top: 6px;
+      }
+
+      .alert {
+        padding: 12px 14px;
+        padding-left: 40px;
+        font-size: 13px;
+        margin-bottom: 16px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 24px 20px;
+        border-radius: 12px;
+      }
+
+      .logo {
+        margin-bottom: 24px;
+      }
+
+      .logo h1 {
+        font-size: 24px;
+        margin-bottom: 8px;
+      }
+
+      .logo p {
+        font-size: 12px;
+      }
+
+      .user-type-selector {
+        margin-bottom: 20px;
+      }
+
+      .type-option {
+        padding: 14px;
+      }
+
+      .type-option .icon {
+        font-size: 24px;
+        margin-bottom: 6px;
+      }
+
+      .type-option .title {
+        font-size: 14px;
+      }
+
+      .type-option .desc {
+        font-size: 10px;
+      }
+
+      .type-option.selected::after {
+        width: 20px;
+        height: 20px;
+        font-size: 12px;
+        top: 6px;
+        right: 6px;
+      }
+
+      input {
+        padding: 12px;
+        padding-right: 38px;
+        font-size: 16px;
+      }
+
+      .btn {
+        padding: 12px;
+        font-size: 14px;
+      }
+
+      label {
+        font-size: 13px;
+        margin-bottom: 6px;
+      }
+
+      .field-error {
+        font-size: 11px;
+      }
+
+      .password-strength-text {
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">
+      <h1>🎯 TaskMaster</h1>
+      <p>Create your account to get started</p>
+    </div>
+
+    <div class="user-type-selector">
+      <div class="type-option selected" data-type="client">
+        <div class="icon">👔</div>
+        <div class="title">I'm a Client</div>
+        <div class="desc">I want to hire workers</div>
+      </div>
+      <div class="type-option" data-type="worker">
+        <div class="icon">👨‍💼</div>
+        <div class="title">I'm a Worker</div>
+        <div class="desc">I want to find work</div>
+      </div>
+    </div>
+
+    <div id="alert" class="alert"></div>
+
+    <form id="registerForm">
+      <input type="hidden" id="userType" value="client">
+
+      <div class="form-group">
+        <label for="full_name">Full Name</label>
+        <div class="input-wrapper">
+          <input type="text" id="full_name" placeholder="John Doe" aria-label="Full name">
+          <div id="full_name-error" class="field-error" role="alert"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email *</label>
+        <div class="input-wrapper">
+          <input type="email" id="email" required placeholder="your@email.com" aria-label="Email address" aria-describedby="email-error">
+          <div id="email-error" class="field-error" role="alert"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="phone">Phone Number</label>
+        <div class="input-wrapper">
+          <input type="tel" id="phone" placeholder="0901234567" aria-label="Phone number" aria-describedby="phone-error">
+          <div id="phone-error" class="field-error" role="alert"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password * (min 6 characters)</label>
+        <div class="input-wrapper">
+          <input type="password" id="password" required placeholder="••••••••" minlength="6" aria-label="Password" aria-describedby="password-error password-strength">
+          <button type="button" class="password-toggle" id="passwordToggle" aria-label="Toggle password visibility">
+            <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <svg id="eyeOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+          </button>
+          <div id="password-error" class="field-error" role="alert"></div>
+          <div id="password-strength" class="password-strength" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+            <div class="password-strength-bar"></div>
+          </div>
+          <div class="password-strength-text" id="password-strength-text"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="confirm_password">Confirm Password *</label>
+        <div class="input-wrapper">
+          <input type="password" id="confirm_password" required placeholder="••••••••" aria-label="Confirm password" aria-describedby="confirm_password-error">
+          <button type="button" class="password-toggle" id="confirmPasswordToggle" aria-label="Toggle password visibility">
+            <svg id="confirmEyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <svg id="confirmEyeOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+          </button>
+          <div id="confirm_password-error" class="field-error" role="alert"></div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn" id="submitBtn">Create Account</button>
+    </form>
+
+    <div class="links">
+      <p>Already have an account? <a href="/">Login here</a></p>
+    </div>
+  </div>
+
+  <script src="/assets/js/api.js"></script>
+  <script>
+    const API_URL = window.API_BASE_URL || 'http://localhost:3000/api';
+
+    // Password visibility toggles
+    const passwordToggle = document.getElementById('passwordToggle');
+    const passwordInput = document.getElementById('password');
+    const eyeIcon = document.getElementById('eyeIcon');
+    const eyeOffIcon = document.getElementById('eyeOffIcon');
+
+    passwordToggle.addEventListener('click', () => {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      eyeIcon.style.display = isPassword ? 'none' : 'block';
+      eyeOffIcon.style.display = isPassword ? 'block' : 'none';
+    });
+
+    const confirmPasswordToggle = document.getElementById('confirmPasswordToggle');
+    const confirmPasswordInput = document.getElementById('confirm_password');
+    const confirmEyeIcon = document.getElementById('confirmEyeIcon');
+    const confirmEyeOffIcon = document.getElementById('confirmEyeOffIcon');
+
+    confirmPasswordToggle.addEventListener('click', () => {
+      const isPassword = confirmPasswordInput.type === 'password';
+      confirmPasswordInput.type = isPassword ? 'text' : 'password';
+      confirmEyeIcon.style.display = isPassword ? 'none' : 'block';
+      confirmEyeOffIcon.style.display = isPassword ? 'block' : 'none';
+    });
+
+    // Password strength checker
+    function checkPasswordStrength(password) {
+      let strength = 0;
+      if (password.length >= 6) strength++;
+      if (password.length >= 8) strength++;
+      if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength++;
+      if (/\d/.test(password)) strength++;
+      if (/[^a-zA-Z\d]/.test(password)) strength++;
+      return strength;
+    }
+
+    function updatePasswordStrength(password) {
+      const strengthBar = document.querySelector('#password-strength .password-strength-bar');
+      const strengthText = document.getElementById('password-strength-text');
+      const strengthContainer = document.getElementById('password-strength');
+
+      if (!password) {
+        strengthContainer.classList.remove('show');
+        return;
+      }
+
+      strengthContainer.classList.add('show');
+      const strength = checkPasswordStrength(password);
+      
+      strengthBar.className = 'password-strength-bar';
+      if (strength <= 2) {
+        strengthBar.classList.add('weak');
+        strengthText.textContent = 'Weak password';
+        strengthText.style.color = '#dc3545';
+      } else if (strength <= 3) {
+        strengthBar.classList.add('medium');
+        strengthText.textContent = 'Medium password';
+        strengthText.style.color = '#ffc107';
+      } else {
+        strengthBar.classList.add('strong');
+        strengthText.textContent = 'Strong password';
+        strengthText.style.color = '#28a745';
+      }
+    }
+
+    passwordInput.addEventListener('input', (e) => {
+      updatePasswordStrength(e.target.value);
+    });
+
+    // Validation functions
+    function isValidEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
+    function isValidPhone(phone) {
+      if (!phone) return true; // Optional field
+      return /^[0-9]{10,11}$/.test(phone.replace(/\s/g, ''));
+    }
+
+    // Real-time validation
+    const emailInput = document.getElementById('email');
+    const emailError = document.getElementById('email-error');
+    const phoneInput = document.getElementById('phone');
+    const phoneError = document.getElementById('phone-error');
+    const passwordError = document.getElementById('password-error');
+    const confirmPasswordError = document.getElementById('confirm_password-error');
+
+    emailInput.addEventListener('blur', () => {
+      const email = emailInput.value.trim();
+      if (email && !isValidEmail(email)) {
+        emailInput.classList.add('error');
+        emailInput.classList.remove('success');
+        emailError.textContent = 'Please enter a valid email address';
+        emailError.classList.add('show');
+      } else if (email) {
+        emailInput.classList.remove('error');
+        emailInput.classList.add('success');
+        emailError.classList.remove('show');
+      }
+    });
+
+    phoneInput.addEventListener('blur', () => {
+      const phone = phoneInput.value.trim();
+      if (phone && !isValidPhone(phone)) {
+        phoneInput.classList.add('error');
+        phoneInput.classList.remove('success');
+        phoneError.textContent = 'Please enter a valid phone number (10-11 digits)';
+        phoneError.classList.add('show');
+      } else if (phone) {
+        phoneInput.classList.remove('error');
+        phoneInput.classList.add('success');
+        phoneError.classList.remove('show');
+      }
+    });
+
+    confirmPasswordInput.addEventListener('input', () => {
+      const password = passwordInput.value;
+      const confirmPassword = confirmPasswordInput.value;
+      
+      if (confirmPassword && password !== confirmPassword) {
+        confirmPasswordInput.classList.add('error');
+        confirmPasswordInput.classList.remove('success');
+        confirmPasswordError.textContent = 'Passwords do not match';
+        confirmPasswordError.classList.add('show');
+      } else if (confirmPassword) {
+        confirmPasswordInput.classList.remove('error');
+        confirmPasswordInput.classList.add('success');
+        confirmPasswordError.classList.remove('show');
+      }
+    });
+
+    // User type selection
+    document.querySelectorAll('.type-option').forEach(option => {
+      option.addEventListener('click', () => {
+        document.querySelectorAll('.type-option').forEach(o => o.classList.remove('selected'));
+        option.classList.add('selected');
+        document.getElementById('userType').value = option.dataset.type;
+      });
+    });
+
+    // Form submission
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const submitBtn = document.getElementById('submitBtn');
+      const alert = document.getElementById('alert');
+
+      const formData = {
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value,
+        type: document.getElementById('userType').value,
+        full_name: document.getElementById('full_name').value || undefined,
+        phone: document.getElementById('phone').value || undefined
+      };
+
+      const confirmPassword = document.getElementById('confirm_password').value;
+
+      // Clear previous errors
+      [emailInput, phoneInput, passwordInput, confirmPasswordInput].forEach(input => {
+        input.classList.remove('error', 'success');
+      });
+      [emailError, phoneError, passwordError, confirmPasswordError].forEach(error => {
+        error.classList.remove('show');
+      });
+
+      // Validate email
+      if (!formData.email || !isValidEmail(formData.email)) {
+        emailInput.classList.add('error');
+        emailError.textContent = 'Please enter a valid email address';
+        emailError.classList.add('show');
+        return;
+      }
+
+      // Validate phone (optional)
+      if (formData.phone && !isValidPhone(formData.phone)) {
+        phoneInput.classList.add('error');
+        phoneError.textContent = 'Please enter a valid phone number (10-11 digits)';
+        phoneError.classList.add('show');
+        return;
+      }
+
+      // Validate password
+      if (!formData.password || formData.password.length < 6) {
+        passwordInput.classList.add('error');
+        passwordError.textContent = 'Password must be at least 6 characters';
+        passwordError.classList.add('show');
+        return;
+      }
+
+      // Validate password match
+      if (formData.password !== confirmPassword) {
+        confirmPasswordInput.classList.add('error');
+        confirmPasswordError.textContent = 'Passwords do not match!';
+        confirmPasswordError.classList.add('show');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Creating account...';
+      alert.style.display = 'none';
+
+      try {
+        const response = await fetch(`${API_URL}/auth/register`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(formData)
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          alert.className = 'alert success';
+          alert.textContent = 'Account created successfully! Redirecting to login...';
+          alert.style.display = 'block';
+
+          // Store token and user info
+          localStorage.setItem('token', data.data.token);
+          localStorage.setItem('user', JSON.stringify(data.data.user));
+
+          // Redirect to login after 2 seconds
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 2000);
+        } else {
+          alert.className = 'alert error';
+          alert.textContent = data.message || 'Registration failed';
+          if (data.errors && data.errors.length > 0) {
+            alert.textContent += ': ' + data.errors.map(e => e.msg).join(', ');
+          }
+          alert.style.display = 'block';
+        }
+      } catch (error) {
+        alert.className = 'alert error';
+        alert.textContent = 'Network error. Please try again.';
+        alert.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Create Account';
+      }
+    });
+  </script>
+</body>
+</html>

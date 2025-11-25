@@ -1,0 +1,233 @@
+<section class="view-surface" data-view="reviews-give">
+  <div class="tm-section-header">
+    <div>
+      <p style="margin:0;color:var(--client-muted);">Phản hồi worker</p>
+      <h2 style="margin:6px 0;">Gửi đánh giá cho worker đã hoàn thành task</h2>
+    </div>
+    <button class="tm-btn ghost" data-view-link="reviews-received">Xem đánh giá đã nhận</button>
+  </div>
+
+  <div class="tm-grid cols-2">
+    <div class="tm-card">
+      <h3>Task cần đánh giá</h3>
+      <p style="color:var(--client-muted);">Chọn một task đã hoàn tất để bắt đầu chia sẻ cảm nhận.</p>
+      <div data-review-pending class="tm-list" style="margin-top:16px;display:flex;flex-direction:column;gap:12px;">
+        <div class="empty-state">Đang tải danh sách...</div>
+      </div>
+    </div>
+
+    <div class="tm-card">
+      <h3>Biểu mẫu đánh giá</h3>
+      <form id="giveReviewForm" class="tm-form">
+        <div class="tm-input">
+          <label for="pendingAssignments">Task</label>
+          <select id="pendingAssignments"></select>
+        </div>
+
+        <div class="tm-input">
+          <label>Chấm điểm</label>
+          <div class="star-row" data-star-row style="display:flex;gap:8px;">
+            ${[1,2,3,4,5].map(v => `<button type="button" class="star-btn" data-star="${v}">${v}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="tm-input">
+          <label for="reviewComment">Nhận xét</label>
+          <textarea id="reviewComment" rows="4" placeholder="Ghi rõ những điểm tốt và cần cải thiện..."></textarea>
+        </div>
+
+        <div class="tm-input">
+          <label>Tags cảm nhận</label>
+          <div class="tag-grid" data-tag-grid style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+        </div>
+
+        <label style="display:flex;gap:8px;align-items:center;margin:8px 0;">
+          <input type="checkbox" id="reviewPublic" checked />
+          Công khai đánh giá này
+        </label>
+
+        <div class="tm-form-row" style="justify-content:flex-end;align-items:center;gap:12px;">
+          <span class="status" data-review-feedback style="font-size:14px;color:var(--client-muted);"></span>
+          <button type="submit" class="tm-btn primary" data-submit disabled>Gửi đánh giá</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script>
+  ClientViews.register('reviews-give', {
+    mount({ root, app }) {
+      if (!root) return;
+
+      const pendingContainer = root.querySelector('[data-review-pending]');
+      const selectEl = root.querySelector('#pendingAssignments');
+      const starButtons = Array.from(root.querySelectorAll('[data-star]'));
+      const tagGrid = root.querySelector('[data-tag-grid]');
+      const form = root.querySelector('#giveReviewForm');
+      const feedbackEl = root.querySelector('[data-review-feedback]');
+      const submitBtn = root.querySelector('[data-submit]');
+      const tags = ['Đúng hẹn','Chuyên nghiệp','Tận tâm','Giao tiếp tốt','Giải pháp tốt','Cần cải thiện'];
+
+      const state = {
+        pending: [],
+        selectedKey: null,
+        rating: 0
+      };
+
+      function renderTagChips() {
+        if (!tagGrid) return;
+        tagGrid.innerHTML = '';
+        tags.forEach((tag) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'tag-chip';
+          chip.textContent = tag;
+          chip.dataset.value = tag;
+          chip.addEventListener('click', () => chip.classList.toggle('active'));
+          tagGrid.appendChild(chip);
+        });
+      }
+
+      function selectedTags() {
+        return Array.from(tagGrid?.querySelectorAll('.tag-chip.active') || []).map((chip) => chip.dataset.value);
+      }
+
+      function renderPendingList() {
+        if (!pendingContainer || !selectEl) return;
+        pendingContainer.innerHTML = '';
+        selectEl.innerHTML = '';
+
+        if (!state.pending.length) {
+          pendingContainer.innerHTML = '<div class="empty-state">Không còn task nào chờ đánh giá.</div>';
+          selectEl.disabled = true;
+          submitBtn.disabled = true;
+          return;
+        }
+
+        selectEl.disabled = false;
+        state.pending.forEach((assignment, index) => {
+          const key = `${assignment.task_id}:${assignment.reviewee_id}`;
+          if (!state.selectedKey && index === 0) {
+            state.selectedKey = key;
+          }
+
+          const card = document.createElement('article');
+          card.className = 'tm-card';
+          card.style.border = key === state.selectedKey ? '2px solid var(--client-primary)' : '1px solid var(--client-border)';
+          card.style.cursor = 'pointer';
+          card.innerHTML = `
+            <strong>${assignment.task_title}</strong>
+            <p style="margin:6px 0;color:var(--client-muted);">Worker: ${assignment.reviewee_name}</p>
+            <span class="tm-pill info">${assignment.task_status.replace('_', ' ')}</span>
+          `;
+          card.addEventListener('click', () => {
+            state.selectedKey = key;
+            renderPendingList();
+            selectEl.value = key;
+            validateForm();
+          });
+          pendingContainer.appendChild(card);
+
+          const option = document.createElement('option');
+          option.value = key;
+          option.textContent = `${assignment.task_title} · ${assignment.reviewee_name}`;
+          selectEl.appendChild(option);
+        });
+
+        selectEl.value = state.selectedKey;
+      }
+
+      function getSelectedAssignment() {
+        return state.pending.find((assignment) => `${assignment.task_id}:${assignment.reviewee_id}` === state.selectedKey);
+      }
+
+      async function loadPending() {
+        pendingContainer.innerHTML = '<div class="empty-state">Đang tải danh sách...</div>';
+        try {
+          const response = await api.get('/client/reviews/eligible');
+          state.pending = response.data || [];
+          state.selectedKey = state.pending.length ? `${state.pending[0].task_id}:${state.pending[0].reviewee_id}` : null;
+          renderPendingList();
+          validateForm();
+        } catch (error) {
+          console.error('Failed to load pending reviews', error);
+          pendingContainer.innerHTML = '<div class="empty-state">Không thể tải dữ liệu</div>';
+        }
+      }
+
+      function showFeedback(message, type) {
+        if (!feedbackEl) return;
+        feedbackEl.textContent = message || '';
+        feedbackEl.style.color =
+          type === 'success'
+            ? 'var(--client-success)'
+            : type === 'error'
+            ? 'var(--client-danger)'
+            : 'var(--client-muted)';
+      }
+
+      function setRating(value) {
+        state.rating = value;
+        starButtons.forEach((btn) => {
+          const val = Number(btn.dataset.star);
+          btn.classList.toggle('active', val <= value);
+        });
+        validateForm();
+      }
+
+      function validateForm() {
+        const hasSelection = Boolean(getSelectedAssignment());
+        submitBtn.disabled = !(hasSelection && state.rating >= 1);
+      }
+
+      starButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setRating(Number(btn.dataset.star)));
+      });
+
+      selectEl?.addEventListener('change', (event) => {
+        state.selectedKey = event.target.value;
+        renderPendingList();
+        validateForm();
+      });
+
+      form?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const assignment = getSelectedAssignment();
+        if (!assignment || state.rating < 1) {
+          showFeedback('Vui lòng chọn task và chấm điểm', 'error');
+          return;
+        }
+
+        submitBtn.disabled = true;
+        showFeedback('Đang gửi...', null);
+
+        try {
+          await api.post('/client/reviews', {
+            task_id: assignment.task_id,
+            reviewee_id: assignment.reviewee_id,
+            rating: state.rating,
+            comment: form.querySelector('#reviewComment').value.trim(),
+            tags: selectedTags(),
+            is_public: form.querySelector('#reviewPublic').checked
+          });
+
+          showFeedback('Đã gửi đánh giá thành công', 'success');
+          form.querySelector('#reviewComment').value = '';
+          setRating(0);
+          tagGrid.querySelectorAll('.tag-chip').forEach((chip) => chip.classList.remove('active'));
+          await loadPending();
+        } catch (error) {
+          console.error('Failed to submit review', error);
+          showFeedback(error.message || 'Không thể gửi đánh giá', 'error');
+        } finally {
+          validateForm();
+        }
+      });
+
+      renderTagChips();
+      loadPending();
+    }
+  });
+</script>
+

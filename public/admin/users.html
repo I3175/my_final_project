@@ -1,0 +1,336 @@
+<section class="view-surface" data-view="users">
+  <div style="max-width:1400px;margin:0 auto;padding:24px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;flex-wrap:wrap;gap:15px;">
+      <h2 style="color:#333;font-size:28px;font-weight:700;margin:0;">User Management</h2>
+    </div>
+
+    <div id="alert" style="display:none;padding:12px;border-radius:8px;margin-bottom:20px;font-weight:500;"></div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px;margin-bottom:20px;">
+      <div style="background:white;padding:15px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.1);text-align:center;">
+        <div style="font-size:24px;font-weight:bold;color:#667eea;" id="totalUsers">0</div>
+        <div style="font-size:12px;color:#666;margin-top:5px;font-weight:500;">Total Users</div>
+      </div>
+      <div style="background:white;padding:15px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.1);text-align:center;">
+        <div style="font-size:24px;font-weight:bold;color:#667eea;" id="totalClients">0</div>
+        <div style="font-size:12px;color:#666;margin-top:5px;font-weight:500;">Clients</div>
+      </div>
+      <div style="background:white;padding:15px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.1);text-align:center;">
+        <div style="font-size:24px;font-weight:bold;color:#667eea;" id="totalWorkers">0</div>
+        <div style="font-size:12px;color:#666;margin-top:5px;font-weight:500;">Workers</div>
+      </div>
+      <div style="background:white;padding:15px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.1);text-align:center;">
+        <div style="font-size:24px;font-weight:bold;color:#667eea;" id="verifiedUsers">0</div>
+        <div style="font-size:12px;color:#666;margin-top:5px;font-weight:500;">Verified</div>
+      </div>
+    </div>
+
+    <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.1);margin-bottom:20px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;">
+        <input type="text" id="searchInput" placeholder="Search by name or email..." style="padding:10px;border:2px solid #e1e8ed;border-radius:8px;font-size:14px;">
+        <select id="typeFilter" style="padding:10px;border:2px solid #e1e8ed;border-radius:8px;font-size:14px;">
+          <option value="">All Types</option>
+          <option value="client">Clients</option>
+          <option value="worker">Workers</option>
+        </select>
+        <select id="verifiedFilter" style="padding:10px;border:2px solid #e1e8ed;border-radius:8px;font-size:14px;">
+          <option value="">All Verification</option>
+          <option value="1">Verified</option>
+          <option value="0">Unverified</option>
+        </select>
+        <select id="activeFilter" style="padding:10px;border:2px solid #e1e8ed;border-radius:8px;font-size:14px;">
+          <option value="">All Status</option>
+          <option value="1">Active</option>
+          <option value="0">Inactive</option>
+        </select>
+      </div>
+      <button onclick="loadUsers()" style="padding:10px 20px;background:#667eea;color:white;border:none;border-radius:8px;cursor:pointer;margin-top:15px;font-weight:500;box-shadow:0 2px 8px rgba(102,126,234,0.3);">Apply Filters</button>
+    </div>
+
+    <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.1);overflow-x:auto;margin-bottom:20px;">
+      <div id="userTable">
+        <div style="text-align:center;padding:40px;color:#666;">Loading users...</div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:center;gap:10px;margin-top:20px;flex-wrap:wrap;" id="pagination"></div>
+  </div>
+</section>
+
+<script>
+  (() => {
+    const API_URL = window.API_BASE_URL || 'http://localhost:3000/api';
+    const token = window.Auth?.getToken() || localStorage.getItem('token');
+    let currentPage = 1;
+    const limit = 20;
+
+    async function loadStats() {
+      try {
+        const response = await fetch(`${API_URL}/admin/stats`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        const data = await response.json();
+        if (data.success) {
+          const stats = data.data.users;
+          document.getElementById('totalUsers').textContent = stats.total_users || 0;
+          document.getElementById('totalClients').textContent = stats.total_clients || 0;
+          document.getElementById('totalWorkers').textContent = stats.total_workers || 0;
+          document.getElementById('verifiedUsers').textContent = stats.verified_users || 0;
+        }
+      } catch (error) {
+        console.error('Error loading stats:', error);
+      }
+    }
+
+    window.loadUsers = async function(page = 1) {
+      currentPage = page;
+      const container = document.getElementById('userTable');
+      if (!container) return;
+      container.innerHTML = '<div style="text-align:center;padding:40px;color:#666;">Loading users...</div>';
+
+      const params = new URLSearchParams();
+      params.append('page', page);
+      params.append('limit', limit);
+
+      const search = document.getElementById('searchInput')?.value;
+      const type = document.getElementById('typeFilter')?.value;
+      const verified = document.getElementById('verifiedFilter')?.value;
+      const active = document.getElementById('activeFilter')?.value;
+
+      if (search) params.append('search', search);
+      if (type) params.append('type', type);
+      if (verified) params.append('is_verified', verified);
+      if (active) params.append('is_active', active);
+
+      try {
+        const response = await fetch(`${API_URL}/admin/users?${params}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        const data = await response.json();
+
+        if (data.success && data.data.users.length > 0) {
+          renderTable(data.data.users);
+          renderPagination(data.data.pagination);
+        } else {
+          container.innerHTML = '<div style="text-align:center;padding:60px 20px;color:#666;">No users found</div>';
+        }
+      } catch (error) {
+        container.innerHTML = '<div style="text-align:center;padding:60px 20px;color:#666;">Error loading users</div>';
+      }
+    };
+
+    function getBadgeStyle(type) {
+      const styles = {
+        client: 'background:#e3f2fd;color:#1976d2;',
+        worker: 'background:#f3e5f5;color:#7b1fa2;',
+        verified: 'background:#e8f5e9;color:#388e3c;',
+        unverified: 'background:#ffebee;color:#d32f2f;',
+        active: 'background:#e3f2fd;color:#1976d2;',
+        inactive: 'background:#f5f5f5;color:#666;'
+      };
+      return styles[type] || 'background:#f5f5f5;color:#666;';
+    }
+
+    function renderTable(users) {
+      const container = document.getElementById('userTable');
+      if (!container) return;
+      const html = `
+        <table style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr style="background:#f5f7fa;">
+              <th style="padding:15px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">ID</th>
+              <th style="padding:15px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Name</th>
+              <th style="padding:15px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Email</th>
+              <th style="padding:15px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Type</th>
+              <th style="padding:15px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Rating</th>
+              <th style="padding:15px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Status</th>
+              <th style="padding:15px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Balance</th>
+              <th style="padding:15px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Joined</th>
+              <th style="padding:15px;text-align:left;font-weight:600;color:#333;border-bottom:2px solid #e1e8ed;white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${users.map(u => `
+              <tr style="transition:background 0.2s;">
+                <td style="padding:15px;border-bottom:1px solid #e1e8ed;">${u.id}</td>
+                <td style="padding:15px;border-bottom:1px solid #e1e8ed;">${u.full_name || 'N/A'}</td>
+                <td style="padding:15px;border-bottom:1px solid #e1e8ed;">${u.email}</td>
+                <td style="padding:15px;border-bottom:1px solid #e1e8ed;"><span style="padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;display:inline-block;${getBadgeStyle(u.type)}">${u.type.toUpperCase()}</span></td>
+                <td style="padding:15px;border-bottom:1px solid #e1e8ed;">⭐ ${u.rating ? u.rating.toFixed(1) : '0.0'} (${u.total_reviews || 0})</td>
+                <td style="padding:15px;border-bottom:1px solid #e1e8ed;">
+                  <span style="padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;display:inline-block;margin-right:5px;${getBadgeStyle(u.is_verified ? 'verified' : 'unverified')}">
+                    ${u.is_verified ? '✓ Verified' : '✗ Unverified'}
+                  </span>
+                  <span style="padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;display:inline-block;${getBadgeStyle(u.is_active ? 'active' : 'inactive')}">
+                    ${u.is_active ? 'Active' : 'Inactive'}
+                  </span>
+                </td>
+                <td style="padding:15px;border-bottom:1px solid #e1e8ed;">$${u.balance ? u.balance.toFixed(2) : '0.00'}</td>
+                <td style="padding:15px;border-bottom:1px solid #e1e8ed;">${new Date(u.created_at).toLocaleDateString()}</td>
+                <td style="padding:15px;border-bottom:1px solid #e1e8ed;">
+                  ${!u.is_verified ? `<button onclick="verifyUser(${u.id})" style="padding:6px 12px;border:none;border-radius:6px;cursor:pointer;font-size:12px;margin-right:5px;white-space:nowrap;font-weight:500;background:#26de81;color:white;">Verify</button>` : ''}
+                  ${u.is_active ? 
+                    `<button onclick="toggleUserStatus(${u.id}, 0)" style="padding:6px 12px;border:none;border-radius:6px;cursor:pointer;font-size:12px;margin-right:5px;white-space:nowrap;font-weight:500;background:#ffa502;color:white;">Deactivate</button>` :
+                    `<button onclick="toggleUserStatus(${u.id}, 1)" style="padding:6px 12px;border:none;border-radius:6px;cursor:pointer;font-size:12px;margin-right:5px;white-space:nowrap;font-weight:500;background:#26de81;color:white;">Activate</button>`
+                  }
+                  <button onclick="deleteUser(${u.id})" style="padding:6px 12px;border:none;border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap;font-weight:500;background:#ff4757;color:white;">Delete</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+      container.innerHTML = html;
+    }
+
+    function renderPagination(pagination) {
+      const container = document.getElementById('pagination');
+      if (!container) return;
+      const { page, totalPages } = pagination;
+
+      if (totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+      }
+
+      let html = `
+        <button onclick="loadUsers(${page - 1})" ${page === 1 ? 'disabled' : ''} style="padding:8px 12px;border:1px solid #e1e8ed;background:white;border-radius:6px;cursor:pointer;font-size:14px;min-width:40px;${page === 1 ? 'opacity:0.5;cursor:not-allowed;' : ''}">Previous</button>
+      `;
+
+      for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || (i >= page - 2 && i <= page + 2)) {
+          const isActive = i === page;
+          html += `<button onclick="loadUsers(${i})" style="padding:8px 12px;border:1px solid ${isActive ? '#667eea' : '#e1e8ed'};background:${isActive ? '#667eea' : 'white'};color:${isActive ? 'white' : '#333'};border-radius:6px;cursor:pointer;font-size:14px;min-width:40px;box-shadow:${isActive ? '0 2px 8px rgba(102, 126, 234, 0.3)' : 'none'};">${i}</button>`;
+        } else if (i === page - 3 || i === page + 3) {
+          html += '<button disabled style="padding:8px 12px;border:1px solid #e1e8ed;background:white;border-radius:6px;opacity:0.5;cursor:not-allowed;font-size:14px;min-width:40px;">...</button>';
+        }
+      }
+
+      html += `
+        <button onclick="loadUsers(${page + 1})" ${page === totalPages ? 'disabled' : ''} style="padding:8px 12px;border:1px solid #e1e8ed;background:white;border-radius:6px;cursor:pointer;font-size:14px;min-width:40px;${page === totalPages ? 'opacity:0.5;cursor:not-allowed;' : ''}">Next</button>
+      `;
+
+      container.innerHTML = html;
+    }
+
+    window.verifyUser = async function(userId) {
+      if (!confirm('Verify this user?')) return;
+
+      try {
+        const response = await fetch(`${API_URL}/admin/users/${userId}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ is_verified: true })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          showAlert('User verified successfully', 'success');
+          loadUsers(currentPage);
+          loadStats();
+        } else {
+          showAlert(data.message || 'Failed to verify user', 'error');
+        }
+      } catch (error) {
+        showAlert('Error verifying user', 'error');
+      }
+    };
+
+    window.toggleUserStatus = async function(userId, isActive) {
+      const action = isActive ? 'activate' : 'deactivate';
+      if (!confirm(`Are you sure you want to ${action} this user?`)) return;
+
+      try {
+        const response = await fetch(`${API_URL}/admin/users/${userId}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ is_active: isActive })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          showAlert(`User ${action}d successfully`, 'success');
+          loadUsers(currentPage);
+        } else {
+          showAlert(data.message || `Failed to ${action} user`, 'error');
+        }
+      } catch (error) {
+        showAlert(`Error ${action}ing user`, 'error');
+      }
+    };
+
+    window.deleteUser = async function(userId) {
+      if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) return;
+
+      try {
+        const response = await fetch(`${API_URL}/admin/users/${userId}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          showAlert('User deleted successfully', 'success');
+          loadUsers(currentPage);
+          loadStats();
+        } else {
+          showAlert(data.message || 'Failed to delete user', 'error');
+        }
+      } catch (error) {
+        showAlert('Error deleting user', 'error');
+      }
+    };
+
+    window.showAlert = function(message, type) {
+      const alert = document.getElementById('alert');
+      if (!alert) return;
+      alert.textContent = message;
+      alert.style.display = 'block';
+      if (type === 'success') {
+        alert.style.background = '#d4edda';
+        alert.style.color = '#155724';
+        alert.style.border = '1px solid #c3e6cb';
+      } else {
+        alert.style.background = '#f8d7da';
+        alert.style.color = '#721c24';
+        alert.style.border = '1px solid #f5c6cb';
+      }
+
+      setTimeout(() => {
+        alert.style.display = 'none';
+      }, 3000);
+    };
+
+    document.getElementById('searchInput')?.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        loadUsers();
+      }
+    });
+
+    if (typeof AdminViews !== 'undefined') {
+      AdminViews.register('users', {
+        async mount({ root, app, user }) {
+          loadStats();
+          loadUsers();
+          return null;
+        }
+      });
+    } else {
+      loadStats();
+      loadUsers();
+    }
+  })();
+</script>
+
+

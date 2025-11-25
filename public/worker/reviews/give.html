@@ -1,0 +1,268 @@
+<section class="worker-surface" data-view="reviews-give">
+  <div class="worker-card">
+    <div class="worker-section-header" style="align-items:flex-start;">
+      <div>
+        <p style="margin:0;color:var(--worker-shell-muted);">Phản hồi cho khách hàng</p>
+        <h2 style="margin:6px 0;">Giúp cộng đồng hiểu rõ khách hàng bạn đã làm việc</h2>
+        <p style="margin:6px 0;color:var(--worker-shell-muted);">Chọn task đã hoàn thành và gửi đánh giá nhanh.</p>
+      </div>
+      <div class="hero-stats" style="display:flex;gap:16px;flex-wrap:wrap;">
+        <div class="stat-chip">
+          <span>Task chờ đánh giá</span>
+          <strong data-review-stat="pending">0</strong>
+        </div>
+        <div class="stat-chip">
+          <span>Đánh giá đã gửi</span>
+          <strong data-review-stat="completed">0</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-grid" style="margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;">
+      <article class="card" style="border-radius:24px;padding:20px;">
+        <h3>Danh sách task</h3>
+        <p class="helper-text">Chọn khách hàng đã làm việc cùng để gửi đánh giá.</p>
+        <div class="pending-list" data-pending-list style="margin-top:16px;max-height:420px;overflow:auto;">
+          <div class="empty-state">Đang tải danh sách...</div>
+        </div>
+      </article>
+
+      <article class="card" style="border-radius:24px;padding:20px;">
+        <h3>Gửi đánh giá</h3>
+        <form data-review-form style="display:flex;flex-direction:column;gap:16px;">
+          <label class="tm-input">
+            <span>Task</span>
+            <select data-field="assignment"></select>
+          </label>
+
+          <div>
+            <label>Chấm điểm</label>
+            <div class="stars" data-star-group style="margin-top:8px;display:flex;gap:8px;"></div>
+          </div>
+
+          <label class="tm-input">
+            <span>Nhận xét</span>
+            <textarea data-field="comment" rows="4" placeholder="Bạn muốn chia sẻ điều gì về khách hàng?"></textarea>
+          </label>
+
+          <div>
+            <label>Tag cảm nhận</label>
+            <div class="tag-grid" data-tag-grid style="margin-top:10px;"></div>
+          </div>
+
+          <label style="display:flex;align-items:center;gap:10px;margin-top:8px;">
+            <input type="checkbox" data-field="isPublic" checked />
+            Công khai đánh giá này
+          </label>
+
+          <div class="form-actions">
+            <span class="helper-text">* Rating tối thiểu 1 sao</span>
+            <button type="submit" class="worker-btn primary" data-submit disabled>Gửi đánh giá</button>
+          </div>
+        </form>
+      </article>
+    </div>
+  </div>
+</section>
+
+<script>
+  WorkerViews.register('reviews-give', {
+    mount({ root }) {
+      if (!root) return;
+
+      const API_PREFIX = '/worker';
+      const tagOptions = [
+        'Thanh toán đúng hẹn',
+        'Giao tiếp rõ ràng',
+        'Tôn trọng',
+        'Yêu cầu thay đổi nhiều',
+        'Hỗ trợ đầy đủ',
+        'Vui tính',
+        'Cần cải thiện brief',
+        'Khác'
+      ];
+
+      const state = {
+        pending: [],
+        selectedKey: null,
+        rating: 0,
+        completedReviews: 0
+      };
+
+      const pendingListEl = root.querySelector('[data-pending-list]');
+      const assignmentSelect = root.querySelector('[data-field="assignment"]');
+      const reviewForm = root.querySelector('[data-review-form]');
+      const submitBtn = root.querySelector('[data-submit]');
+      const commentEl = root.querySelector('[data-field="comment"]');
+      const tagGrid = root.querySelector('[data-tag-grid]');
+      const starGroup = root.querySelector('[data-star-group]');
+      const statPending = root.querySelector('[data-review-stat="pending"]');
+      const statCompleted = root.querySelector('[data-review-stat="completed"]');
+
+      const starButtons = [1, 2, 3, 4, 5].map((value) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'star';
+        btn.dataset.value = value;
+        btn.textContent = value;
+        starGroup.appendChild(btn);
+        return btn;
+      });
+
+      tagOptions.forEach((tag) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'tag-chip';
+        chip.textContent = tag;
+        chip.dataset.value = tag;
+        chip.addEventListener('click', () => chip.classList.toggle('active'));
+        tagGrid.appendChild(chip);
+      });
+
+      function selectedTags() {
+        return Array.from(root.querySelectorAll('.tag-chip.active')).map((chip) => chip.dataset.value);
+      }
+
+      function getSelectedAssignment() {
+        return state.pending.find((item) => `${item.task_id}:${item.reviewee_id}` === state.selectedKey);
+      }
+
+      function renderPendingList() {
+        assignmentSelect.innerHTML = '';
+        if (!state.pending.length) {
+          pendingListEl.innerHTML = '<div class="empty-state">Bạn đã đánh giá tất cả khách hàng rồi!</div>';
+          assignmentSelect.disabled = true;
+          submitBtn.disabled = true;
+          statPending.textContent = 0;
+          return;
+        }
+        assignmentSelect.disabled = false;
+        pendingListEl.innerHTML = '';
+
+        state.pending.forEach((item, index) => {
+          const key = `${item.task_id}:${item.reviewee_id}`;
+          if (!state.selectedKey && index === 0) {
+            state.selectedKey = key;
+          }
+
+          const card = document.createElement('div');
+          card.className = 'pending-card';
+          if (state.selectedKey === key) card.classList.add('active');
+          card.innerHTML = `
+            <h4>${item.task_title}</h4>
+            <div class="pending-meta">Client: ${item.reviewee_name}</div>
+            <div class="pending-meta">Trạng thái: ${item.task_status.replace('_', ' ')}</div>
+          `;
+          card.addEventListener('click', () => {
+            state.selectedKey = key;
+            renderPendingList();
+            assignmentSelect.value = key;
+            validateForm();
+          });
+          pendingListEl.appendChild(card);
+
+          const option = document.createElement('option');
+          option.value = key;
+          option.textContent = `${item.task_title} · ${item.reviewee_name}`;
+          assignmentSelect.appendChild(option);
+        });
+
+        assignmentSelect.value = state.selectedKey;
+        statPending.textContent = state.pending.length;
+      }
+
+      function renderSummary() {
+        statPending.textContent = state.pending.length;
+        statCompleted.textContent = state.completedReviews;
+      }
+
+      async function loadPendingTargets() {
+        pendingListEl.innerHTML = '<div class="empty-state">Đang tải...</div>';
+        try {
+          const response = await api.get(`${API_PREFIX}/reviews/eligible`);
+          const data = response?.data || [];
+          state.pending = data;
+          state.selectedKey = data.length ? `${data[0].task_id}:${data[0].reviewee_id}` : null;
+          renderPendingList();
+          renderSummary();
+          validateForm();
+        } catch (error) {
+          console.error(error);
+          pendingListEl.innerHTML = '<div class="empty-state">Không thể tải danh sách. Vui lòng thử lại.</div>';
+        }
+      }
+
+      async function loadCompletedStats() {
+        try {
+          const given = await api.get(`${API_PREFIX}/reviews/given`);
+          state.completedReviews = given?.data?.summary?.total_reviews || 0;
+          renderSummary();
+        } catch (error) {
+          console.error(error);
+        }
+      }
+
+      function setRating(value) {
+        state.rating = value;
+        starButtons.forEach((btn) => {
+          const val = Number(btn.dataset.value);
+          btn.classList.toggle('active', val <= value);
+        });
+        validateForm();
+      }
+
+      function validateForm() {
+        const hasSelection = Boolean(getSelectedAssignment());
+        submitBtn.disabled = !(hasSelection && state.rating >= 1);
+      }
+
+      starButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setRating(Number(btn.dataset.value)));
+      });
+
+      assignmentSelect.addEventListener('change', (event) => {
+        state.selectedKey = event.target.value;
+        renderPendingList();
+        validateForm();
+      });
+
+      reviewForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const assignment = getSelectedAssignment();
+        if (!assignment || state.rating < 1) {
+          utils.toast('Vui lòng chọn task và chấm điểm', 'error');
+          return;
+        }
+
+        submitBtn.disabled = true;
+
+        try {
+          await api.post(`${API_PREFIX}/reviews`, {
+            task_id: assignment.task_id,
+            reviewee_id: assignment.reviewee_id,
+            rating: state.rating,
+            comment: commentEl.value.trim(),
+            tags: selectedTags(),
+            is_public: root.querySelector('[data-field="isPublic"]').checked
+          });
+
+          utils.toast('Đã gửi đánh giá cho khách hàng!', 'success');
+          commentEl.value = '';
+          setRating(0);
+          root.querySelectorAll('.tag-chip').forEach((chip) => chip.classList.remove('active'));
+          await Promise.all([loadPendingTargets(), loadCompletedStats()]);
+        } catch (error) {
+          utils.toast(error.message || 'Không thể gửi đánh giá', 'error');
+        } finally {
+          validateForm();
+        }
+      });
+
+      loadPendingTargets();
+      loadCompletedStats();
+
+      return () => {};
+    }
+  });
+</script>
+

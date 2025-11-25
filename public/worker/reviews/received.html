@@ -1,0 +1,190 @@
+<section class="worker-surface" data-view="reviews-received">
+  <div class="worker-card">
+    <div class="worker-section-header" style="align-items:flex-start;">
+      <div>
+        <p style="margin:0;color:var(--worker-shell-muted);">Điểm uy tín</p>
+        <h2 style="margin:6px 0;">Feedback từ khách hàng</h2>
+        <p style="margin:6px 0;color:var(--worker-shell-muted);">Theo dõi đánh giá để cải thiện dịch vụ và tăng cơ hội nhận task.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="worker-btn ghost" data-view-link="reviews-give">Đánh giá khách hàng</button>
+        <button class="worker-btn ghost" data-view-link="profile-view">Xem hồ sơ công khai</button>
+      </div>
+    </div>
+
+    <div class="worker-grid cols-3" style="margin-top:20px;">
+      <div class="worker-stat">
+        <div class="worker-stat-label">Điểm trung bình</div>
+        <div class="worker-stat-value" data-summary="avg">0.0</div>
+        <small>Điểm hiện tại của bạn</small>
+      </div>
+      <div class="worker-stat">
+        <div class="worker-stat-label">Tổng đánh giá</div>
+        <div class="worker-stat-value" data-summary="total">0</div>
+        <small>Từ các khách hàng khác nhau</small>
+      </div>
+      <div class="worker-stat">
+        <div class="worker-stat-label">5 sao</div>
+        <div class="worker-stat-value" data-summary="five">0</div>
+        <small>Đánh giá xuất sắc</small>
+      </div>
+    </div>
+
+    <div class="filters" style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap;">
+      <input type="text" class="tm-input" style="flex:1;min-width:220px;" placeholder="Tìm theo task hoặc khách hàng..." data-filter="search" />
+      <select class="tm-input" style="width:180px;" data-filter="rating">
+        <option value="">Tất cả rating</option>
+        <option value="5">5 sao</option>
+        <option value="4">4 sao</option>
+        <option value="3">3 sao</option>
+        <option value="2">2 sao</option>
+        <option value="1">1 sao</option>
+      </select>
+      <button class="worker-btn ghost" data-action="reset-filter">Xóa lọc</button>
+    </div>
+  </div>
+
+  <div class="worker-card">
+    <div class="reviews-grid" data-reviews>
+      <div class="empty-state">Đang tải đánh giá...</div>
+    </div>
+  </div>
+</section>
+
+<script>
+  WorkerViews.register('reviews-received', {
+    mount({ root }) {
+      if (!root) return;
+
+      const API_PREFIX = '/worker';
+      const state = {
+        reviews: [],
+        filtered: [],
+        summary: {
+          average_rating: 0,
+          total_reviews: 0,
+          distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }
+        },
+        ratingFilter: '',
+        search: ''
+      };
+
+      const reviewsContainer = root.querySelector('[data-reviews]');
+      const ratingFilterEl = root.querySelector('[data-filter="rating"]');
+      const searchInputEl = root.querySelector('[data-filter="search"]');
+      const resetFilterBtn = root.querySelector('[data-action="reset-filter"]');
+      const summaryNodes = {
+        avg: root.querySelector('[data-summary="avg"]'),
+        total: root.querySelector('[data-summary="total"]'),
+        five: root.querySelector('[data-summary="five"]')
+      };
+
+      function updateSummary() {
+        summaryNodes.avg.textContent = (state.summary.average_rating || 0).toFixed(1);
+        summaryNodes.total.textContent = state.summary.total_reviews || 0;
+        summaryNodes.five.textContent = state.summary.distribution?.[5] || 0;
+      }
+
+      function renderReviews() {
+        if (!state.filtered.length) {
+          reviewsContainer.innerHTML = '<div class="empty-state">Chưa có đánh giá nào hoặc không tìm thấy kết quả khớp.</div>';
+          return;
+        }
+
+        reviewsContainer.innerHTML = state.filtered
+          .map((review) => {
+            const initials = (review.reviewer_name || '?')
+              .split(' ')
+              .map((part) => part.charAt(0))
+              .join('')
+              .slice(0, 2)
+              .toUpperCase();
+            const tags = (review.tags || []).map((tag) => `<span class="tag">${tag}</span>`).join('');
+            const comment = review.comment ? review.comment : '<em>Khách hàng không để lại nhận xét.</em>';
+
+            return `
+              <article class="review-card">
+                <div class="review-header">
+                  <div class="reviewer">
+                    <div class="avatar">${initials}</div>
+                    <div>
+                      <strong>${review.reviewer_name || 'Client'}</strong>
+                      <div style="color:#94a3b8;font-size:13px;">Task: ${review.task_title || 'N/A'}</div>
+                    </div>
+                  </div>
+                  <span class="rating-badge">${review.rating} ★</span>
+                </div>
+                <div class="review-body">${comment}</div>
+                ${tags ? `<div class="tag-list">${tags}</div>` : ''}
+                <div class="review-footer">
+                  <span>${utils.timeAgo(review.created_at)}</span>
+                  <span>${review.is_public ? 'Công khai' : 'Ẩn'}</span>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      function applyFilters() {
+        const searchTerm = state.search.trim().toLowerCase();
+        state.filtered = state.reviews.filter((review) => {
+          const matchesRating = state.ratingFilter ? Number(review.rating) === Number(state.ratingFilter) : true;
+          const haystack = `${review.reviewer_name || ''} ${review.task_title || ''} ${review.comment || ''}`.toLowerCase();
+          const matchesSearch = searchTerm ? haystack.includes(searchTerm) : true;
+          return matchesRating && matchesSearch;
+        });
+        renderReviews();
+      }
+
+      async function loadReviews() {
+        reviewsContainer.innerHTML = '<div class="empty-state">Đang tải đánh giá...</div>';
+        try {
+          const query = state.ratingFilter ? `?rating=${state.ratingFilter}` : '';
+          const response = await api.get(`${API_PREFIX}/reviews${query}`);
+          if (!response?.success) throw new Error('API error');
+
+          state.reviews = response.data.reviews || [];
+          state.summary = response.data.summary || state.summary;
+          state.filtered = [...state.reviews];
+          updateSummary();
+          applyFilters();
+        } catch (error) {
+          console.error(error);
+          reviewsContainer.innerHTML = '<div class="empty-state">Không thể tải dữ liệu. Vui lòng thử lại sau.</div>';
+        }
+      }
+
+      const handleSearch = utils.debounce((event) => {
+        state.search = event.target.value;
+        applyFilters();
+      }, 250);
+
+      const handleRatingChange = (event) => {
+        state.ratingFilter = event.target.value;
+        loadReviews();
+      };
+
+      const handleReset = () => {
+        state.ratingFilter = '';
+        state.search = '';
+        ratingFilterEl.value = '';
+        searchInputEl.value = '';
+        loadReviews();
+      };
+
+      ratingFilterEl?.addEventListener('change', handleRatingChange);
+      searchInputEl?.addEventListener('input', handleSearch);
+      resetFilterBtn?.addEventListener('click', handleReset);
+
+      loadReviews();
+
+      return () => {
+        ratingFilterEl?.removeEventListener('change', handleRatingChange);
+        searchInputEl?.removeEventListener('input', handleSearch);
+        resetFilterBtn?.removeEventListener('click', handleReset);
+      };
+    }
+  });
+</script>
+

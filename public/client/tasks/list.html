@@ -1,0 +1,215 @@
+<section class="view-surface" data-view="tasks-list">
+  <div class="tm-section-header">
+    <div>
+      <p style="margin:0;color:var(--client-muted);">Quản lý việc đăng</p>
+      <h2 style="margin:6px 0;">Danh sách task của tôi</h2>
+    </div>
+    <div class="tm-actions">
+      <button class="tm-btn ghost" data-view-link="tasks-create">Đăng task mới</button>
+    </div>
+  </div>
+
+  <div class="tm-grid cols-4">
+    <div class="tm-stat">
+      <div class="tm-stat-label">Tổng task</div>
+      <div class="tm-stat-value" data-task-stat="total">0</div>
+    </div>
+    <div class="tm-stat">
+      <div class="tm-stat-label">Đang mở</div>
+      <div class="tm-stat-value" data-task-stat="open">0</div>
+    </div>
+    <div class="tm-stat">
+      <div class="tm-stat-label">Đang tiến hành</div>
+      <div class="tm-stat-value" data-task-stat="progress">0</div>
+    </div>
+    <div class="tm-stat">
+      <div class="tm-stat-label">Hoàn tất</div>
+      <div class="tm-stat-value" data-task-stat="completed">0</div>
+    </div>
+  </div>
+
+  <div class="tm-card">
+    <div class="tm-section-header">
+      <h3>Bộ lọc task</h3>
+      <div class="tm-actions">
+        <button class="tm-btn ghost" data-action="reset-filter">Làm mới</button>
+      </div>
+    </div>
+    <div class="tm-form-row" style="margin-top:16px;">
+      <div class="tm-input" style="max-width:260px;">
+        <label for="statusFilter">Trạng thái</label>
+        <select id="statusFilter" name="statusFilter">
+          <option value="">Tất cả</option>
+          <option value="pending_payment">Đợi thanh toán</option>
+          <option value="open">Đang mở</option>
+          <option value="assigned">Đã giao</option>
+          <option value="in_progress">Đang thực hiện</option>
+          <option value="completed">Hoàn tất</option>
+          <option value="cancelled">Đã huỷ</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="tm-card" data-task-list>
+    <div class="loading-state">
+      <div class="spinner" style="border:3px solid rgba(15,23,42,0.1); border-top-color: var(--client-primary); border-radius:50%; width:22px; height:22px; animation: spin 0.9s linear infinite;"></div>
+      <span>Đang tải danh sách task...</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  ClientViews.register('tasks-list', {
+    mount({ root }) {
+      if (!root) return;
+
+      const statusSelect = root.querySelector('#statusFilter');
+      const listHost = root.querySelector('[data-task-list]');
+      const resetBtn = root.querySelector('[data-action="reset-filter"]');
+      const statNodes = {
+        total: root.querySelector('[data-task-stat="total"]'),
+        open: root.querySelector('[data-task-stat="open"]'),
+        progress: root.querySelector('[data-task-stat="progress"]'),
+        completed: root.querySelector('[data-task-stat="completed"]')
+      };
+
+      async function loadStats() {
+        try {
+          const response = await api.get('/client/tasks/stats');
+          if (response.success && response.data) {
+            const stats = response.data;
+            statNodes.total.textContent = stats.total_tasks ?? 0;
+            statNodes.open.textContent = stats.open_tasks ?? 0;
+            statNodes.progress.textContent = stats.in_progress_tasks ?? 0;
+            statNodes.completed.textContent = stats.completed_tasks ?? 0;
+          }
+        } catch (error) {
+          console.error('Failed to load task stats', error);
+        }
+      }
+
+      async function loadTasks() {
+        if (!listHost) return;
+        listHost.innerHTML = `
+          <div class="loading-state">
+            <div class="spinner" style="border:3px solid rgba(15,23,42,0.1); border-top-color: var(--client-primary); border-radius:50%; width:22px; height:22px; animation: spin 0.9s linear infinite;"></div>
+            <span>Đang tải danh sách task...</span>
+          </div>
+        `;
+
+        const status = statusSelect?.value;
+        const query = status ? `?status=${status}` : '';
+
+        try {
+          const response = await api.get(`/client/tasks${query}`);
+          const tasks = response.success ? response.data?.tasks || [] : [];
+
+          if (!tasks.length) {
+            listHost.innerHTML = `
+              <div class="empty-state">
+                <p>Không có task nào với bộ lọc hiện tại</p>
+                <button class="tm-btn primary" data-view-link="tasks-create">Đăng việc</button>
+              </div>
+            `;
+            return;
+          }
+
+          listHost.innerHTML = tasks.map(renderTask).join('');
+        } catch (error) {
+          console.error('Failed to load tasks', error);
+          listHost.innerHTML = `<div class="empty-state">Không thể tải danh sách task</div>`;
+        }
+      }
+
+      function renderTask(task) {
+        const statusLabel = task.status?.replace('_', ' ').toUpperCase();
+        const badgeClass =
+          task.status === 'completed'
+            ? 'success'
+            : task.status === 'in_progress'
+            ? 'warning'
+            : task.status === 'cancelled'
+            ? 'danger'
+            : 'info';
+
+        return `
+          <article class="tm-card" style="margin-bottom:18px;">
+            <div class="tm-section-header" style="align-items:flex-start;">
+              <div>
+                <h3 style="margin:0;">${task.title}</h3>
+                <small style="color:var(--client-muted);">${task.category_name || 'Không có danh mục'}</small>
+              </div>
+              <span class="tm-pill ${badgeClass}">${statusLabel}</span>
+            </div>
+
+            ${task.description ? `<p style="margin:14px 0;color:var(--client-muted);">${task.description.substring(0, 180)}${task.description.length > 180 ? '...' : ''}</p>` : ''}
+
+            <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;color:var(--client-muted);font-size:13px;">
+              ${task.location ? `<span>📍 ${task.location}</span>` : ''}
+              ${task.applications_count ? `<span>👥 ${task.applications_count} ứng viên</span>` : ''}
+              ${task.deadline ? `<span>📅 ${new Date(task.deadline).toLocaleDateString()}</span>` : ''}
+              <span>💰 ${Number(task.budget || 0).toLocaleString('vi-VN')}đ</span>
+            </div>
+
+            <div class="tm-actions" style="gap:10px;">
+              <button class="tm-btn primary" data-view-link="tasks-detail" data-param-id="${task.id}">
+                Quản lý task ${task.applications_count ? `(${task.applications_count})` : ''}
+              </button>
+              ${
+                task.status === 'open'
+                  ? `<button class="tm-btn ghost" data-action="delete-task" data-task-id="${task.id}" style="background:rgba(248,113,113,0.12);color:var(--client-danger);">
+                      Xoá task
+                    </button>`
+                  : ''
+              }
+            </div>
+          </article>
+        `;
+      }
+
+      async function deleteTask(taskId) {
+        if (!taskId) return;
+        const confirmed = confirm('Bạn chắc chắn muốn xoá task này?');
+        if (!confirmed) return;
+        try {
+          const response = await api.delete(`/client/tasks/${taskId}`);
+          if (response.success) {
+            utils.toast('Đã xoá task', 'success');
+            await loadStats();
+            await loadTasks();
+          } else {
+            utils.toast(response.message || 'Không xoá được task', 'error');
+          }
+        } catch (error) {
+          utils.toast('Không xoá được task, thử lại sau', 'error');
+        }
+      }
+
+      function handleListClick(event) {
+        const trigger = event.target.closest('[data-action="delete-task"]');
+        if (!trigger) return;
+        const id = trigger.dataset.taskId;
+        deleteTask(id);
+      }
+
+      function resetFilter() {
+        if (statusSelect) statusSelect.value = '';
+        loadTasks();
+      }
+
+      statusSelect?.addEventListener('change', loadTasks);
+      listHost?.addEventListener('click', handleListClick);
+      resetBtn?.addEventListener('click', resetFilter);
+
+      loadStats();
+      loadTasks();
+
+      return () => {
+        statusSelect?.removeEventListener('change', loadTasks);
+        listHost?.removeEventListener('click', handleListClick);
+        resetBtn?.removeEventListener('click', resetFilter);
+      };
+    }
+  });
+</script>

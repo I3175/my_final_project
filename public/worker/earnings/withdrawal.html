@@ -1,0 +1,54 @@
+<section class="worker-surface" data-view="earnings-withdrawal">
+  <div class="worker-card">
+    <div class="worker-section-header" style="align-items:flex-start;">
+      <div>
+        <p style="margin:0;color:var(--worker-shell-muted);">Yêu cầu rút tiền</p>
+        <h2 style="margin:6px 0;">Quy trình đang mở rộng thử nghiệm</h2>
+      </div>
+    </div>
+    <div class="info" style="margin-top:16px;">
+      <p>- Worker cần duy trì số dư ví dương để tiếp tục nhận task (mô hình tương tự Grab Driver Wallet).</p>
+      <p>- Client thanh toán trực tiếp cho worker nên ví dùng để quản lý phí nền tảng và hạn mức nhận job.</p>
+      <p>- Khi cần rút tiền dư, hệ thống sẽ xác minh trong 24h và chuyển khoản thủ công.</p>
+    </div>
+    <form data-withdraw-form style="margin-top:20px;display:flex;flex-direction:column;gap:16px;">
+      <label class="tm-input">
+        <span>Số tiền muốn rút</span>
+        <input type="number" name="amount" min="50000" placeholder="Ví dụ: 300000" />
+      </label>
+      <label class="tm-input">
+        <span>Ngân hàng</span>
+        <select name="bank">
+          <option value="MB">MB Bank</option>
+          <option value="VCB">Vietcombank</option>
+          <option value="TPB">TPBank</option>
+          <option value="TCB">Techcombank</option>
+        </select>
+      </label>
+      <label class="tm-input">
+        <span>Số tài khoản</span>
+        <input type="text" name="account" placeholder="Nhập số tài khoản" />
+      </label>
+      <div class="actions" style="display:flex;flex-direction:column;gap:8px;">
+        <button type="submit" class="worker-btn primary" disabled>Yêu cầu rút tiền (sắp ra mắt)</button>
+        <div class="message" data-note>Chức năng rút tiền đang được phê duyệt. Vui lòng liên hệ support@taskmaster.vn để được hỗ trợ thủ công.</div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  WorkerViews.register('earnings-withdrawal', {
+    mount({ root }) {
+      if (!root) return;
+      const form = root.querySelector('[data-withdraw-form]');
+      form?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        alert('Chức năng rút tiền sẽ sớm mở. Liên hệ support@taskmaster.vn');
+      });
+
+      return () => form?.removeEventListener('submit', () => {});
+    }
+  });
+</script>
+

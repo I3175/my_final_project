@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Worker Workspace - TaskMaster</title>
+    <link rel="stylesheet" href="/assets/css/worker-theme.css" />
+    <link rel="stylesheet" href="/assets/css/worker-shell.css" />
+  </head>
+  <body>
+    <div class="worker-shell">
+      <aside class="worker-sidebar">
+        <div class="sidebar-head">
+          <div class="worker-brand">
+            <span>🧹</span>
+            <span>TaskMaster Worker</span>
+          </div>
+          <button class="sidebar-toggle" data-sidebar-toggle aria-label="Thu gọn menu" aria-expanded="true"></button>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Workspace</div>
+          <button class="sidebar-link active" data-view-target="dashboard" data-src="/worker/dashboard.html">
+            <span class="icon">🏠</span>
+            <span class="label">Dashboard</span>
+          </button>
+          <button class="sidebar-link" data-view-target="tasks-available" data-src="/worker/tasks/available.html">
+            <span class="icon">🧭</span>
+            <span class="label">Khám phá task</span>
+          </button>
+          <button class="sidebar-link" data-view-target="tasks-my" data-src="/worker/tasks/my-tasks.html">
+            <span class="icon">📝</span>
+            <span class="label">Task của tôi</span>
+          </button>
+          <button class="sidebar-link" data-view-target="tasks-history" data-src="/worker/tasks/history.html">
+            <span class="icon">📜</span>
+            <span class="label">Lịch sử task</span>
+          </button>
+          <button class="sidebar-link" data-view-target="messages" data-src="/worker/messages/chat.html">
+            <span class="icon">💬</span>
+            <span class="label">Tin nhắn</span>
+          </button>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Thu nhập</div>
+          <button class="sidebar-link" data-view-target="earnings-overview" data-src="/worker/earnings/overview.html">
+            <span class="icon">💰</span>
+            <span class="label">Tổng quan</span>
+          </button>
+          <button class="sidebar-link" data-view-target="earnings-history" data-src="/worker/earnings/history.html">
+            <span class="icon">📜</span>
+            <span class="label">Lịch sử</span>
+          </button>
+          <button class="sidebar-link" data-view-target="earnings-withdrawal" data-src="/worker/earnings/withdrawal.html">
+            <span class="icon">🏦</span>
+            <span class="label">Rút tiền</span>
+          </button>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Hồ sơ & đánh giá</div>
+          <button class="sidebar-link" data-view-target="profile-view" data-src="/worker/profile/view.html">
+            <span class="icon">👤</span>
+            <span class="label">Hồ sơ cá nhân</span>
+          </button>
+          <button class="sidebar-link" data-view-target="profile-edit" data-src="/worker/profile/edit.html">
+            <span class="icon">✏️</span>
+            <span class="label">Cập nhật hồ sơ</span>
+          </button>
+          <button class="sidebar-link" data-view-target="profile-skills" data-src="/worker/profile/skills.html">
+            <span class="icon">🎯</span>
+            <span class="label">Kỹ năng</span>
+          </button>
+          <button class="sidebar-link" data-view-target="profile-settings" data-src="/worker/profile/settings.html">
+            <span class="icon">🔐</span>
+            <span class="label">Bảo mật</span>
+          </button>
+          <button class="sidebar-link" data-view-target="reviews-received" data-src="/worker/reviews/received.html">
+            <span class="icon">🌟</span>
+            <span class="label">Đánh giá nhận</span>
+          </button>
+          <button class="sidebar-link" data-view-target="reviews-give" data-src="/worker/reviews/give.html">
+            <span class="icon">🗣️</span>
+            <span class="label">Đánh giá client</span>
+          </button>
+        </div>
+
+        <button class="logout-btn" data-action="logout">
+          <span class="icon">🚪</span>
+          <span class="label">Đăng xuất</span>
+        </button>
+      </aside>
+
+      <div class="worker-main">
+        <header class="worker-header">
+          <div class="worker-greeting">
+            <p>Khu vực worker</p>
+            <h1>Xin chào, <span data-user-name>Worker</span> 👋</h1>
+          </div>
+
+          <div class="worker-toolbar">
+            <label class="worker-search">
+              <span>🔍</span>
+              <input type="text" placeholder="Tìm task, client, thu nhập..." data-shell-search />
+            </label>
+
+            <div class="worker-toolbar-actions">
+              <div class="worker-notify" data-notify-shell>
+                <button class="notify-btn" data-action="toggle-notify" aria-label="Thông báo" aria-expanded="false">
+                  <span class="icon">🔔</span>
+                  <span class="notify-badge" data-notify-count hidden>0</span>
+                </button>
+                <div class="notify-panel" data-notify-panel>
+                  <div class="notify-panel-header">
+                    <strong>Thông báo</strong>
+                    <button class="worker-btn ghost small" data-action="mark-notify-read">Đánh dấu đã đọc</button>
+                  </div>
+                  <div class="notify-empty" data-notify-empty>Chưa có thông báo</div>
+                  <div class="notify-list" data-notify-list></div>
+                </div>
+              </div>
+
+              <div class="worker-user-chip">
+                <div class="worker-avatar" data-user-avatar>W</div>
+                <div>
+                  <strong data-user-name>Worker</strong>
+                  <small data-user-role>Freelancer</small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div class="worker-content">
+          <div id="viewContainer">
+            <section class="worker-card">
+              <div style="display:flex;align-items:center;gap:14px;">
+                <div class="spinner" style="width:26px;height:26px;border:3px solid rgba(0,0,0,0.08);border-top-color:var(--worker-primary);border-radius:50%;animation:spin 0.9s linear infinite;"></div>
+                <div>
+                  <h3 style="margin:0;">Đang tải dashboard...</h3>
+                  <p style="margin:4px 0 0;color:var(--worker-shell-muted);">Vui lòng chờ trong giây lát</p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="view-loading-overlay">
+      <div class="view-loading-box">
+        <div class="spinner"></div>
+        <span>Đang chuyển màn hình...</span>
+      </div>
+    </div>
+
+    <div hidden data-view-config data-view="tasks-detail" data-src="/worker/tasks/detail.html"></div>
+
+    <script>
+      // Early role check - redirect immediately if user is not a worker
+      (function() {
+        try {
+          const userStr = localStorage.getItem('user');
+          if (userStr) {
+            const user = JSON.parse(userStr);
+            if (user && user.type !== 'worker') {
+              // Redirect based on user type
+              if (user.type === 'client') {
+                window.location.replace('/client/index.html');
+              } else if (user.type === 'admin') {
+                window.location.replace('/admin/index.html');
+              } else {
+                window.location.replace('/');
+              }
+              // Stop execution
+              throw new Error('Redirecting...');
+            }
+          }
+        } catch (e) {
+          if (e.message !== 'Redirecting...') {
+            console.error('Error checking user role:', e);
+          }
+        }
+      })();
+    </script>
+    <script src="/assets/js/api.js"></script>
+    <script src="/assets/js/auth.js"></script>
+    <script src="/assets/js/utils.js"></script>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="/assets/js/realtime.js"></script>
+    <script src="/assets/js/chat-worker.js"></script>
+    <script src="/assets/js/worker-chat-actions.js"></script>
+    <script src="/assets/js/worker-shell.js"></script>
+  </body>
+</html>

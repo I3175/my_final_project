@@ -1,0 +1,75 @@
+<section class="worker-surface" data-view="profile-settings">
+  <div class="worker-card" style="max-width:560px;">
+    <div class="worker-section-header" style="align-items:flex-start;">
+      <div>
+        <p style="margin:0;color:var(--worker-shell-muted);">Bảo mật tài khoản</p>
+        <h2 style="margin:6px 0;">Đổi mật khẩu định kỳ để an toàn hơn</h2>
+      </div>
+    </div>
+    <form data-password-form style="margin-top:20px;display:flex;flex-direction:column;gap:16px;">
+      <label class="tm-input">
+        <span>Mật khẩu hiện tại</span>
+        <input type="password" name="currentPassword" required />
+      </label>
+      <label class="tm-input">
+        <span>Mật khẩu mới</span>
+        <input type="password" name="newPassword" minlength="6" required />
+      </label>
+      <label class="tm-input">
+        <span>Nhập lại mật khẩu mới</span>
+        <input type="password" name="confirmPassword" minlength="6" required />
+      </label>
+      <div class="actions" style="display:flex;gap:12px;align-items:center;">
+        <span class="status-text" data-status></span>
+        <button type="submit" class="worker-btn primary" data-submit>Cập nhật</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  WorkerViews.register('profile-settings', {
+    mount({ root }) {
+      if (!root) return;
+      const form = root.querySelector('[data-password-form]');
+      const statusEl = root.querySelector('[data-status]');
+      const submitBtn = root.querySelector('[data-submit]');
+
+      function setStatus(message, type = 'info') {
+        if (!statusEl) return;
+        statusEl.textContent = message;
+        statusEl.className = `status-text ${type === 'error' ? 'error' : type === 'success' ? 'success' : ''}`;
+      }
+
+      async function handleSubmit(event) {
+        event.preventDefault();
+        const currentPassword = form.currentPassword.value.trim();
+        const newPassword = form.newPassword.value.trim();
+        const confirmPassword = form.confirmPassword.value.trim();
+
+        if (newPassword !== confirmPassword) {
+          setStatus('Mật khẩu mới không khớp', 'error');
+          return;
+        }
+
+        submitBtn.disabled = true;
+        setStatus('Đang cập nhật...');
+
+        try {
+          await api.put('/worker/profile/password', { currentPassword, newPassword });
+          setStatus('Đã đổi mật khẩu thành công', 'success');
+          form.reset();
+        } catch (error) {
+          setStatus(error.message || 'Không thể đổi mật khẩu', 'error');
+        } finally {
+          submitBtn.disabled = false;
+        }
+      }
+
+      form?.addEventListener('submit', handleSubmit);
+
+      return () => form?.removeEventListener('submit', handleSubmit);
+    }
+  });
+</script>
+

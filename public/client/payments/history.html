@@ -1,0 +1,167 @@
+<section class="view-surface" data-view="payments-history">
+  <div class="tm-section-header">
+    <div>
+      <p style="margin:0;color:var(--client-muted);">Dòng tiền</p>
+      <h2 style="margin:6px 0;">Lịch sử thanh toán</h2>
+    </div>
+    <div class="tm-actions">
+      <button class="tm-btn ghost" data-view-link="payments-checkout">Thanh toán task</button>
+    </div>
+  </div>
+
+  <div class="tm-grid cols-4" data-summary>
+    <div class="tm-stat">
+      <div class="tm-stat-label">Tổng đã thanh toán</div>
+      <div class="tm-stat-value" data-summary-field="total_paid">0đ</div>
+    </div>
+    <div class="tm-stat">
+      <div class="tm-stat-label">Phí nền tảng</div>
+      <div class="tm-stat-value" data-summary-field="platform_fee">0đ</div>
+    </div>
+    <div class="tm-stat">
+      <div class="tm-stat-label">Task hoàn tất</div>
+      <div class="tm-stat-value" data-summary-field="completed">0</div>
+    </div>
+    <div class="tm-stat">
+      <div class="tm-stat-label">Task chờ thanh toán</div>
+      <div class="tm-stat-value" data-summary-field="pending">0</div>
+    </div>
+  </div>
+
+  <div class="tm-card">
+    <div class="tm-section-header">
+      <h3>Giao dịch gần đây</h3>
+      <div class="tm-form-row" style="flex-wrap:nowrap;gap:12px;align-items:center;">
+        <select id="paymentStatusFilter" class="tm-input" style="max-width:220px;">
+          <option value="">Tất cả trạng thái</option>
+          <option value="completed">Đã thanh toán</option>
+          <option value="pending">Đang chờ</option>
+          <option value="failed">Thất bại</option>
+        </select>
+        <button class="tm-btn ghost" data-action="refresh-payments">Làm mới</button>
+      </div>
+    </div>
+    <div data-payments-table class="tm-table-wrapper" style="margin-top:16px;">
+      <div class="loading-state">
+        <div class="spinner" style="border:3px solid rgba(15,23,42,0.1); border-top-color: var(--client-primary); border-radius:50%; width:22px; height:22px; animation: spin 0.9s linear infinite;"></div>
+        <span>Đang tải lịch sử thanh toán...</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  ClientViews.register('payments-history', {
+    mount({ root }) {
+      if (!root) return;
+
+      const statusSelect = root.querySelector('#paymentStatusFilter');
+      const tableHost = root.querySelector('[data-payments-table]');
+      const summaryFields = {
+        total_paid: root.querySelector('[data-summary-field="total_paid"]'),
+        platform_fee: root.querySelector('[data-summary-field="platform_fee"]'),
+        completed: root.querySelector('[data-summary-field="completed"]'),
+        pending: root.querySelector('[data-summary-field="pending"]')
+      };
+
+      async function loadPayments() {
+        if (!tableHost) return;
+        tableHost.innerHTML = `
+          <div class="loading-state">
+            <div class="spinner" style="border:3px solid rgba(15,23,42,0.1); border-top-color: var(--client-primary); border-radius:50%; width:22px; height:22px; animation: spin 0.9s linear infinite;"></div>
+            <span>Đang tải lịch sử thanh toán...</span>
+          </div>
+        `;
+
+        const status = statusSelect?.value;
+        const query = status ? `&status=${status}` : '';
+
+        try {
+          const response = await api.get(`/client/payments?limit=50${query}`);
+          const items = response.data?.items || [];
+          updateSummary(response.data?.summary || {});
+          if (!items.length) {
+            tableHost.innerHTML = '<div class="empty-state">Chưa có giao dịch nào</div>';
+            return;
+          }
+
+          tableHost.innerHTML = `
+            <div class="table-responsive">
+              <table class="tm-table">
+                <thead>
+                  <tr>
+                    <th>#Task</th>
+                    <th>Thông tin</th>
+                    <th>Số tiền</th>
+                    <th>Phí nền tảng</th>
+                    <th>Lúc</th>
+                    <th>Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${items.map(renderRow).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        } catch (error) {
+          console.error('Failed to load payments', error);
+          tableHost.innerHTML = '<div class="empty-state">Không thể tải dữ liệu</div>';
+        }
+      }
+
+      function updateSummary(summary) {
+        summaryFields.total_paid.textContent = formatCurrency(summary.total_paid || 0);
+        summaryFields.platform_fee.textContent = formatCurrency(summary.total_platform_fee || 0);
+        summaryFields.completed.textContent = summary.completed_count || 0;
+        summaryFields.pending.textContent = summary.pending_count || 0;
+      }
+
+      function renderRow(item) {
+        const status = item.status || 'pending';
+        const badgeClass =
+          status === 'completed'
+            ? 'success'
+            : status === 'failed'
+            ? 'danger'
+            : 'warning';
+
+        return `
+          <tr>
+            <td>#${item.task_id}</td>
+            <td>
+              <strong>${item.task_title || 'Không có tiêu đề'}</strong>
+              <div style="color:var(--client-muted);font-size:13px;">${item.worker_name || ''}</div>
+            </td>
+            <td>${formatCurrency(item.amount)}</td>
+            <td>${formatCurrency(item.platform_fee)}</td>
+            <td>${item.paid_at ? new Date(item.paid_at).toLocaleString() : '-'}</td>
+            <td><span class="tm-pill ${badgeClass}">${status}</span></td>
+          </tr>
+        `;
+      }
+
+      function formatCurrency(value) {
+        return Number(value || 0).toLocaleString('vi-VN') + 'đ';
+      }
+
+      function handleAction(event) {
+        const trigger = event.target.closest('[data-action]');
+        if (!trigger) return;
+        if (trigger.dataset.action === 'refresh-payments') {
+          loadPayments();
+        }
+      }
+
+      statusSelect?.addEventListener('change', loadPayments);
+      root.addEventListener('click', handleAction);
+      loadPayments();
+
+      return () => {
+        statusSelect?.removeEventListener('change', loadPayments);
+        root.removeEventListener('click', handleAction);
+      };
+    }
+  });
+</script>
+

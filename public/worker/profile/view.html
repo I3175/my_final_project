@@ -1,0 +1,135 @@
+<section class="worker-surface" data-view="profile-view">
+  <div class="worker-card" data-profile-card style="background: linear-gradient(135deg, rgba(250, 204, 21, 0.1), rgba(249, 115, 22, 0.05)); border: 1px solid rgba(250, 204, 21, 0.25);">
+    <div class="worker-section-header" style="align-items:flex-start;">
+      <div>
+        <p style="margin:0;color:var(--worker-shell-muted);font-size:12px;text-transform:uppercase;letter-spacing:0.08em;">Hồ sơ cá nhân</p>
+        <h2 style="margin:8px 0;font-size:28px;font-weight:700;background:linear-gradient(135deg, #f59e0b, #d97706);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Thông tin hiển thị với client</h2>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="worker-btn primary" data-view-link="profile-edit">✏️ Cập nhật hồ sơ</button>
+        <button class="worker-btn ghost" data-view-link="profile-skills">🎯 Quản lý kỹ năng</button>
+      </div>
+    </div>
+
+    <div class="profile-head" style="margin-top:24px;padding:24px;background:rgba(255,255,255,0.6);border-radius:20px;border:1px solid var(--worker-shell-border);display:flex;gap:24px;align-items:flex-start;">
+      <div class="worker-avatar" style="width:88px;height:88px;font-size:36px;background:linear-gradient(135deg, #facc15, #f97316);box-shadow:0 8px 20px rgba(245,158,11,0.3);flex-shrink:0;" data-avatar>TM</div>
+      <div style="flex:1;">
+        <h3 style="margin:0;font-size:24px;font-weight:700;" data-fullname>Đang tải...</h3>
+        <p style="margin:6px 0 0;color:var(--worker-shell-muted);font-size:14px;display:flex;align-items:center;gap:6px;" data-email></p>
+        <p style="margin:4px 0 0;color:var(--worker-shell-muted);font-size:14px;display:flex;align-items:center;gap:6px;" data-phone></p>
+        <p style="margin:14px 0 0;color:var(--worker-shell-text);line-height:1.7;font-size:15px;padding:14px;background:rgba(250,204,21,0.08);border-radius:12px;border-left:3px solid var(--worker-primary);" data-bio>Hãy cập nhật mô tả để tăng độ tin cậy.</p>
+      </div>
+    </div>
+
+    <div class="worker-grid cols-4" style="margin-top:28px;gap:20px;">
+      <div class="worker-stat" style="background:linear-gradient(135deg, rgba(34,197,94,0.1), rgba(34,197,94,0.05));border-color:rgba(34,197,94,0.3);">
+        <div class="worker-stat-label" style="display:flex;align-items:center;gap:6px;font-size:13px;">
+          <span>✅</span> Task đã hoàn thành
+        </div>
+        <div class="worker-stat-value" data-stat="completed" style="color:#15803d;font-size:28px;font-weight:700;margin-top:10px;">0</div>
+      </div>
+      <div class="worker-stat" style="background:linear-gradient(135deg, rgba(14,165,233,0.1), rgba(14,165,233,0.05));border-color:rgba(14,165,233,0.3);">
+        <div class="worker-stat-label" style="display:flex;align-items:center;gap:6px;font-size:13px;">
+          <span>🔄</span> Task đang làm
+        </div>
+        <div class="worker-stat-value" data-stat="active" style="color:#0369a1;font-size:28px;font-weight:700;margin-top:10px;">0</div>
+      </div>
+      <div class="worker-stat" style="background:linear-gradient(135deg, rgba(250,204,21,0.15), rgba(250,204,21,0.08));border-color:rgba(250,204,21,0.4);">
+        <div class="worker-stat-label" style="display:flex;align-items:center;gap:6px;font-size:13px;">
+          <span>💰</span> Tổng thu nhập
+        </div>
+        <div class="worker-stat-value" data-stat="earned" style="color:var(--worker-primary-dark);font-size:28px;font-weight:700;margin-top:10px;">0đ</div>
+      </div>
+      <div class="worker-stat" style="background:linear-gradient(135deg, rgba(249,115,22,0.1), rgba(249,115,22,0.05));border-color:rgba(249,115,22,0.3);">
+        <div class="worker-stat-label" style="display:flex;align-items:center;gap:6px;font-size:13px;">
+          <span>⭐</span> Điểm đánh giá
+        </div>
+        <div class="worker-stat-value" data-stat="rating" style="color:#ea580c;font-size:28px;font-weight:700;margin-top:10px;">0</div>
+      </div>
+    </div>
+
+    <div style="margin-top:30px;">
+      <h3 style="margin-bottom:12px;">Kỹ năng nổi bật</h3>
+      <div class="skills" data-skills></div>
+    </div>
+
+    <div class="actions" style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap;">
+      <button class="worker-btn primary" data-view-link="profile-edit">Chỉnh sửa thông tin</button>
+      <button class="worker-btn ghost" data-view-link="profile-skills">Cập nhật kỹ năng</button>
+      <button class="worker-btn ghost" data-view-link="profile-settings">Bảo mật & mật khẩu</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  WorkerViews.register('profile-view', {
+    mount({ root }) {
+      if (!root) return;
+
+      const nodes = {
+        name: root.querySelector('[data-fullname]'),
+        email: root.querySelector('[data-email]'),
+        phone: root.querySelector('[data-phone]'),
+        bio: root.querySelector('[data-bio]'),
+        avatar: root.querySelector('[data-avatar]'),
+        skills: root.querySelector('[data-skills]'),
+        stats: {
+          completed: root.querySelector('[data-stat="completed"]'),
+          active: root.querySelector('[data-stat="active"]'),
+          earned: root.querySelector('[data-stat="earned"]'),
+          rating: root.querySelector('[data-stat="rating"]')
+        }
+      };
+
+      const formatCurrency = (value = 0) =>
+        new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(
+          Number(value || 0)
+        );
+
+      async function loadProfile() {
+        try {
+          const response = await api.get('/worker/profile');
+          if (response.success && response.data) {
+            fillProfile(response.data);
+          } else {
+            utils.toast?.(response.message || 'Không thể tải hồ sơ', 'error');
+          }
+        } catch (error) {
+          utils.toast?.('Có lỗi khi tải hồ sơ', 'error');
+        }
+      }
+
+      function fillProfile(profile = {}) {
+        nodes.name.textContent = profile.full_name || 'Worker TaskMaster';
+        nodes.email.textContent = profile.email || '';
+        nodes.phone.textContent = profile.phone || 'Chưa cập nhật số điện thoại';
+        nodes.bio.textContent = profile.bio || 'Hãy cập nhật mô tả để tăng độ tin cậy.';
+
+        const initials = (profile.full_name || 'TM')
+          .split(' ')
+          .map((part) => part[0])
+          .join('')
+          .substring(0, 2)
+          .toUpperCase();
+        nodes.avatar.textContent = initials;
+
+        nodes.stats.completed.textContent = profile.stats?.completed_tasks || 0;
+        nodes.stats.active.textContent = profile.stats?.active_tasks || 0;
+        nodes.stats.earned.textContent = formatCurrency(profile.stats?.total_earned || 0);
+        nodes.stats.rating.textContent = Number(profile.rating || 0).toFixed(1);
+
+        if (profile.skills?.length) {
+          nodes.skills.innerHTML = profile.skills
+            .map((skill) => `<span class="skill">${skill.name || skill}</span>`)
+            .join('');
+        } else {
+          nodes.skills.innerHTML =
+            '<span class="skill" style="background:#fee2e2;color:#b91c1c;">Chưa có kỹ năng</span>';
+        }
+      }
+
+      loadProfile();
+    }
+  });
+</script>
+
